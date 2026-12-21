@@ -1,0 +1,358 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import programs from '../data/programs.json';
+import inisiatif from '../data/inisiatif.json';
+const pdata = programs.map(({ slug, pilar, nama, satuan, rutin, mingguan, zakat, umum }) => ({ slug, pilar, nama, satuan, rutin, mingguan, zakat, umum }));
+const idata = inisiatif.map(({ slug, judul, akad, program, unit, target, terkumpul, inisiator }) => ({ slug, judul, akad, program, unit, target, terkumpul, inisiator: inisiator.nama }));
+---
+<Base title="Tunaikan" nav="tunaikan">
+  <div class="wrap pay">
+    <div class="pay-main">
+      <ol class="stepper" aria-label="Langkah">
+        <li data-step-ind="1" class="on"><span>1</span>Pilih</li>
+        <li data-step-ind="2"><span>2</span>Isi</li>
+        <li data-step-ind="3"><span>3</span>Bayar</li>
+      </ol>
+
+      <!-- LANGKAH 1 -->
+      <section data-step="1" aria-labelledby="s1-title">
+        <h1 id="s1-title" class="h2">Pilih akad dan nominal</h1>
+
+        <div id="ins-box" class="ins card card-pad" hidden></div>
+
+        <div id="akad-box">
+          <div class="field" style="margin-top:20px">
+            <span class="label">Akad</span>
+            <div class="seg" role="radiogroup" aria-label="Akad" id="akad-seg">
+              <button type="button" data-akad="zakat" aria-selected="true">Zakat</button>
+              <button type="button" data-akad="infak" aria-selected="false">Infak</button>
+              <button type="button" data-akad="sedekah" aria-selected="false">Sedekah</button>
+              <button type="button" data-akad="wakaf" aria-selected="false">Wakaf</button>
+            </div>
+          </div>
+
+          <div class="field" id="jenis-field">
+            <label class="label" for="jenis">Jenis zakat</label>
+            <select class="select" id="jenis">
+              <option value="penghasilan">Zakat penghasilan</option>
+              <option value="mal">Zakat mal</option>
+              <option value="emas">Zakat emas dan perak</option>
+              <option value="perdagangan">Zakat perdagangan</option>
+              <option value="fitrah">Zakat fitrah</option>
+              <option value="fidyah">Fidyah</option>
+            </select>
+            <a href="/kalkulator" class="hint" style="color:var(--green-text)">Belum tahu nominalnya? Hitung dulu di kalkulator.</a>
+          </div>
+
+          <div class="field">
+            <label class="label" for="program">Program</label>
+            <select class="select" id="program"></select>
+            <span class="hint" id="program-hint"></span>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:20px">
+          <span class="label">Nominal</span>
+          <div class="chips" id="chips"></div>
+          <span class="input-money" style="margin-top:8px"><input class="input" id="nominal" inputmode="numeric" placeholder="Nominal lain" aria-label="Nominal lain" /></span>
+          <span class="hint" id="arti"></span>
+        </div>
+
+        <div class="field" id="freq-field" hidden>
+          <span class="label">Frekuensi</span>
+          <div class="seg" style="max-width:360px">
+            <button type="button" data-freq="sekali" aria-selected="true">Sekali</button>
+            <button type="button" data-freq="rutin" aria-selected="false" id="freq-rutin">Rutin bulanan</button>
+          </div>
+          <span class="hint" id="freq-hint" hidden>Anda akan diingatkan setiap periode dan bisa berhenti kapan saja dari Kebaikanku.</span>
+        </div>
+
+        <button class="btn btn-primary btn-block next" type="button" data-go="2">Lanjut</button>
+      </section>
+
+      <!-- LANGKAH 2 -->
+      <section data-step="2" hidden aria-labelledby="s2-title">
+        <h1 id="s2-title" class="h2">Isi data dan metode bayar</h1>
+        <p class="muted small" style="margin-top:6px">Tanpa perlu daftar akun. Kuitansi dikirim ke kontak yang Anda isi.</p>
+
+        <div class="field" style="margin-top:20px">
+          <label class="label" for="nama">Nama</label>
+          <input class="input" id="nama" autocomplete="name" placeholder="Nama lengkap" />
+          <label class="check" style="margin-top:6px"><input type="checkbox" id="anonim" /><span class="small">Tampilkan sebagai <strong>Hamba Allah</strong></span></label>
+        </div>
+        <div class="field">
+          <label class="label" for="kontak">WhatsApp atau email <span class="muted" style="font-weight:400">(opsional)</span></label>
+          <input class="input" id="kontak" autocomplete="email" placeholder="08xx atau nama@email.com" />
+        </div>
+        <div class="field" id="niat-field">
+          <span class="label">Niat zakat</span>
+          <p class="arab" id="niat-ar">نَوَيْتُ أَنْ أُخْرِجَ زَكَاةَ مَالِي فَرْضًا لِلّٰهِ تَعَالَى</p>
+          <p class="hint">"Saya niat mengeluarkan zakat harta saya, fardu karena Allah Ta'ala."</p>
+        </div>
+        <div class="field">
+          <label class="label" for="doa">Doa atau pesan <span class="muted" style="font-weight:400">(opsional)</span></label>
+          <textarea class="textarea" id="doa" placeholder="Semoga menjadi amal jariyah untuk almarhum ayah saya."></textarea>
+        </div>
+
+        <fieldset class="field methods">
+          <legend class="label">Metode bayar</legend>
+          <label class="method"><input type="radio" name="metode" value="QRIS" checked /><span class="m-body"><Icon name="qr-code" size={22} /><span><strong>QRIS</strong><span class="xs muted">Semua bank dan e-wallet. Paling cepat.</span></span></span></label>
+          <label class="method"><input type="radio" name="metode" value="VA" /><span class="m-body"><Icon name="bank" size={22} /><span><strong>Virtual account bank syariah</strong><span class="xs muted">BSI, Muamalat, BJB Syariah</span></span></span></label>
+          <label class="method"><input type="radio" name="metode" value="E-wallet" /><span class="m-body"><Icon name="wallet" size={22} /><span><strong>E-wallet</strong><span class="xs muted">GoPay, OVO, DANA, ShopeePay</span></span></span></label>
+        </fieldset>
+
+        <div class="btn-row">
+          <button class="btn btn-outline" type="button" data-go="1"><Icon name="arrow-left" size={18} />Kembali</button>
+          <button class="btn btn-primary" type="button" data-go="3">Lanjut ke pembayaran</button>
+        </div>
+      </section>
+
+      <!-- LANGKAH 3 -->
+      <section data-step="3" hidden aria-labelledby="s3-title">
+        <h1 id="s3-title" class="h2">Selesaikan pembayaran</h1>
+        <div class="paybox card">
+          <p class="muted small">Total</p>
+          <p class="pay-amount serif num" id="pay-amount">Rp0</p>
+          <div id="pay-qr" class="qr"></div>
+          <div id="pay-va" hidden>
+            <p class="label">Nomor virtual account BSI</p>
+            <p class="va num" id="va-num">7008 1234 5678 9012</p>
+            <button class="btn btn-ghost btn-sm" type="button" id="copy-va"><Icon name="copy" size={16} />Salin nomor</button>
+          </div>
+          <div id="pay-ew" hidden>
+            <p class="small">Anda akan diarahkan ke aplikasi e-wallet untuk konfirmasi.</p>
+          </div>
+          <p class="xs muted" id="pay-exp">Berlaku 15:00 menit</p>
+        </div>
+        <p class="note gold" style="margin-top:16px"><Icon name="info" />Ini prototipe. Tidak ada uang yang berpindah. Tekan tombol di bawah untuk melihat kuitansi.</p>
+        <div class="btn-row">
+          <button class="btn btn-outline" type="button" data-go="2"><Icon name="arrow-left" size={18} />Ubah metode</button>
+          <button class="btn btn-primary" type="button" id="simulate">Simulasikan pembayaran berhasil</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="summary card" aria-label="Ringkasan">
+      <p class="eyebrow">Ringkasan</p>
+      <dl>
+        <div><dt>Akad</dt><dd id="sum-akad">Zakat</dd></div>
+        <div><dt>Program</dt><dd id="sum-program">-</dd></div>
+        <div id="sum-jenis-row"><dt>Jenis</dt><dd id="sum-jenis">-</dd></div>
+        <div><dt>Frekuensi</dt><dd id="sum-freq">Sekali</dd></div>
+      </dl>
+      <hr class="rule" style="margin:14px 0" />
+      <div class="sum-total"><span>Total</span><strong class="num" id="sum-total">Rp0</strong></div>
+      <p class="xs muted" style="margin-top:10px">Tanpa biaya admin bagi kontributor. Dana masuk rekening resmi lembaga dan dicatat terpisah per akad.</p>
+    </aside>
+  </div>
+
+  <script type="application/json" id="pdata" set:html={JSON.stringify(pdata)}></script>
+  <script type="application/json" id="idata" set:html={JSON.stringify(idata)}></script>
+</Base>
+
+<style>
+  .pay { display: grid; gap: 24px; padding-top: 28px; padding-bottom: 32px; }
+  @media (min-width: 980px) { .pay { grid-template-columns: minmax(0, 640px) 320px; justify-content: center; gap: 48px; padding-top: 48px; } }
+  .stepper { list-style: none; display: flex; gap: 8px; margin-bottom: 24px; }
+  .stepper li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; color: var(--ink-3); padding-top: 10px; border-top: 3px solid var(--line); }
+  .stepper li span { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; font-size: 0.75rem; background: var(--sunken); }
+  .stepper li.on { color: var(--ink); border-color: var(--green); }
+  .stepper li.on span { background: var(--green); color: var(--on-green); }
+  .stepper li.done { color: var(--ink-2); border-color: var(--green); }
+  .next { margin-top: 28px; }
+  .btn-row { display: flex; gap: 10px; margin-top: 28px; }
+  .btn-row .btn-primary { flex: 1; }
+  .ins { margin-top: 20px; display: grid; gap: 6px; }
+  .ins :global(strong) { font-size: 1.05rem; }
+  .methods { border: 0; padding: 0; margin: 20px 0 0; }
+  .method { display: block; cursor: pointer; }
+  .method input { position: absolute; opacity: 0; }
+  .m-body { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); margin-top: 8px; }
+  .m-body > span { display: flex; flex-direction: column; }
+  .method input:checked + .m-body { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: var(--green-tint); }
+  .method input:focus-visible + .m-body { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .paybox { margin-top: 20px; padding: 28px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .pay-amount { font-size: 2.4rem; font-weight: 600; line-height: 1; }
+  .qr { width: 220px; height: 220px; padding: 10px; background: #fff; border-radius: 12px; border: 1px solid var(--line); margin: 12px 0; }
+  .va { font-size: 1.6rem; font-weight: 700; letter-spacing: .05em; margin: 4px 0; }
+  .summary { padding: 20px; align-self: start; }
+  @media (min-width: 980px) { .summary { position: sticky; top: 112px; } }
+  .summary dl { display: grid; gap: 8px; margin: 12px 0 0; font-size: 0.9rem; }
+  .summary dl div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; }
+  .summary dt { color: var(--ink-2); }
+  .summary dd { margin: 0; font-weight: 600; }
+  .sum-total { display: flex; justify-content: space-between; align-items: baseline; }
+  @media (max-width: 979px) { .summary { order: -1; padding: 14px 16px; } .summary dl, .summary .rule, .summary > p:last-child, .summary .eyebrow { display: none; } }
+  .sum-total strong { font-size: 1.4rem; font-family: var(--serif); }
+</style>
+
+<script>
+  import { addTx } from '../scripts/store.js';
+  import { fakeQR } from '../scripts/qr.js';
+  import { toast } from '../scripts/shell.js';
+
+  const P = JSON.parse(document.getElementById('pdata').textContent);
+  const I = JSON.parse(document.getElementById('idata').textContent);
+  const q = new URLSearchParams(location.search);
+  const rp = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
+  const $ = (id) => document.getElementById(id);
+  const AKAD = { zakat: 'Zakat', infak: 'Infak', sedekah: 'Sedekah', wakaf: 'Wakaf' };
+  const JENIS = { penghasilan: 'Zakat penghasilan', mal: 'Zakat mal', emas: 'Zakat emas dan perak', perdagangan: 'Zakat perdagangan', fitrah: 'Zakat fitrah', fidyah: 'Fidyah' };
+
+  const ins = I.find((i) => i.slug === q.get('inisiatif'));
+  const startProg = P.find((p) => p.slug === (ins ? ins.program : q.get('program')));
+  const s = {
+    akad: ins ? ins.akad : startProg ? startProg.pilar : (AKAD[q.get('akad')] ? q.get('akad') : 'zakat'),
+    program: startProg ? startProg.slug : null,
+    jenis: q.get('jenis') || 'penghasilan',
+    nominal: Number(q.get('nominal')) || 0,
+    freq: q.get('rutin') ? 'rutin' : 'sekali',
+    step: 1,
+  };
+
+  const prog = () => P.find((p) => p.slug === s.program);
+
+  function renderPrograms() {
+    const list = P.filter((p) => p.pilar === s.akad || (s.akad === 'zakat' && p.zakat && p.pilar === 'zakat'));
+    if (!list.find((p) => p.slug === s.program)) s.program = list[0]?.slug;
+    $('program').innerHTML = list.map((p) => `<option value="${p.slug}" ${p.slug === s.program ? 'selected' : ''}>${p.nama}</option>`).join('');
+    $('jenis-field').hidden = s.akad !== 'zakat';
+    $('jenis').value = s.jenis;
+    $('program-hint').textContent = s.akad === 'zakat' ? 'Zakat hanya disalurkan kepada delapan asnaf.' : '';
+    document.querySelectorAll('[data-akad]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.akad === s.akad)));
+  }
+
+  function units() {
+    if (ins && ins.unit) return [1, 2, 5, 10].map((k) => ({ n: ins.unit.harga * k, arti: `${k} ${ins.unit.nama}` }));
+    if (ins) return [50000, 100000, 250000, 500000, 1000000].map((n) => ({ n, arti: '' }));
+    const p = prog();
+    if (!p) return [];
+    const base = p.satuan.slice(0, 4);
+    if (base.length < 3) [100000, 250000, 500000].forEach((n) => base.find((b) => b.n === n) || base.push({ n, arti: '' }));
+    return base.slice(0, 4);
+  }
+
+  function arti(n) {
+    if (!n) return '';
+    if (ins && ins.unit) {
+      const k = Math.floor(n / ins.unit.harga);
+      return k >= 1 ? `= ${k} ${ins.unit.nama} untuk ${ins.judul.toLowerCase().includes('kursi') ? 'ruang kelas' : 'laboratorium'}` : `Kurang ${rp(ins.unit.harga - n)} untuk 1 ${ins.unit.nama}. Tetap bisa digabung dengan kontributor lain.`;
+    }
+    const p = prog();
+    if (!p) return '';
+    const exact = p.satuan.find((u) => u.n === n && u.arti);
+    if (exact) return exact.arti.startsWith('per') ? `${rp(n)} ${exact.arti}` : `= ${exact.arti}`;
+    const unit = [...p.satuan].filter((u) => u.arti && !u.arti.startsWith('per') && !u.arti.startsWith('zakat') && n >= u.n).sort((a, b) => b.n - a.n)[0];
+    if (unit && Number.isInteger(n / unit.n) && n / unit.n <= 20) return `= ${n / unit.n} × ${unit.arti}`;
+    return '';
+  }
+
+  function renderChips() {
+    const us = units();
+    $('chips').innerHTML = us.map((u) => `<button type="button" class="chip num" data-n="${u.n}" aria-pressed="${u.n === s.nominal}">${rp(u.n)}${u.arti ? `<small>${u.arti}</small>` : ''}</button>`).join('');
+    $('chips').querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => {
+      s.nominal = Number(b.dataset.n);
+      $('nominal').value = '';
+      sync();
+    }));
+    if (s.nominal && !us.find((u) => u.n === s.nominal)) $('nominal').value = s.nominal.toLocaleString('id-ID');
+  }
+
+  function freqInfo() {
+    const p = prog();
+    const can = !ins && p && (p.rutin || (s.akad === 'zakat' && s.jenis === 'penghasilan'));
+    $('freq-field').hidden = !can;
+    if (!can) s.freq = 'sekali';
+    const label = p && p.mingguan ? 'Rutin mingguan' : p && p.slug === 'jumat-berkah' ? 'Rutin setiap Jumat' : 'Rutin bulanan';
+    $('freq-rutin').textContent = label;
+    document.querySelectorAll('[data-freq]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.freq === s.freq)));
+    $('freq-hint').hidden = s.freq !== 'rutin';
+    return s.freq === 'rutin' ? label : 'Sekali';
+  }
+
+  function sync() {
+    $('chips').querySelectorAll('[data-n]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === s.nominal)));
+    $('arti').textContent = arti(s.nominal);
+    const p = prog();
+    $('sum-akad').textContent = AKAD[s.akad];
+    $('sum-program').textContent = ins ? ins.judul : p ? p.nama : '-';
+    $('sum-jenis-row').hidden = s.akad !== 'zakat';
+    $('sum-jenis').textContent = JENIS[s.jenis];
+    $('sum-freq').textContent = freqInfo();
+    $('sum-total').textContent = rp(s.nominal);
+    $('niat-field').hidden = s.akad !== 'zakat';
+  }
+
+  function go(n) {
+    if (n >= 2 && s.nominal < 1000) { toast('Isi nominal minimal Rp1.000'); $('nominal').focus(); return; }
+    if (n === 3 && !$('anonim').checked && !$('nama').value.trim()) { toast('Isi nama, atau pilih tampil sebagai Hamba Allah'); $('nama').focus(); return; }
+    s.step = n;
+    document.querySelectorAll('[data-step]').forEach((el) => (el.hidden = Number(el.dataset.step) !== n));
+    document.querySelectorAll('[data-step-ind]').forEach((el) => {
+      const k = Number(el.dataset.stepInd);
+      el.classList.toggle('on', k === n);
+      el.classList.toggle('done', k < n);
+    });
+    if (n === 3) renderPay();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderPay() {
+    const m = document.querySelector('input[name="metode"]:checked').value;
+    $('pay-amount').textContent = rp(s.nominal);
+    $('pay-qr').hidden = m !== 'QRIS';
+    $('pay-va').hidden = m !== 'VA';
+    $('pay-ew').hidden = m !== 'E-wallet';
+    if (m === 'QRIS') $('pay-qr').innerHTML = fakeQR(`${s.program}-${s.nominal}-${Date.now()}`);
+    let left = 900;
+    clearInterval(window._exp);
+    window._exp = setInterval(() => {
+      left--;
+      $('pay-exp').textContent = `Berlaku ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')} menit`;
+      if (left <= 0) clearInterval(window._exp);
+    }, 1000);
+  }
+
+  // Event
+  document.querySelectorAll('[data-akad]').forEach((b) => b.addEventListener('click', () => {
+    s.akad = b.dataset.akad; s.program = null; s.nominal = 0; $('nominal').value = '';
+    renderPrograms(); renderChips(); sync();
+  }));
+  $('program').addEventListener('change', (e) => { s.program = e.target.value; renderChips(); sync(); });
+  $('jenis').addEventListener('change', (e) => { s.jenis = e.target.value; sync(); });
+  $('nominal').addEventListener('input', (e) => {
+    const d = e.target.value.replace(/\D/g, '');
+    e.target.value = d ? Number(d).toLocaleString('id-ID') : '';
+    s.nominal = Number(d) || 0;
+    sync();
+  });
+  document.querySelectorAll('[data-freq]').forEach((b) => b.addEventListener('click', () => { s.freq = b.dataset.freq; sync(); }));
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.go))));
+  document.querySelectorAll('input[name="metode"]').forEach((r) => r.addEventListener('change', () => s.step === 3 && renderPay()));
+  $('anonim').addEventListener('change', (e) => { $('nama').disabled = e.target.checked; });
+  $('copy-va').addEventListener('click', () => { navigator.clipboard?.writeText($('va-num').textContent.replace(/\s/g, '')); toast('Nomor virtual account disalin'); });
+  $('simulate').addEventListener('click', () => {
+    const p = prog();
+    const rec = addTx({
+      akad: s.akad, program: s.program, programNama: ins ? ins.judul : p?.nama,
+      jenis: s.akad === 'zakat' ? s.jenis : undefined,
+      inisiatif: ins?.slug, nominal: s.nominal,
+      rutin: s.freq === 'rutin', frekuensi: p?.mingguan || p?.slug === 'jumat-berkah' ? 'mingguan' : 'bulanan',
+      nama: $('anonim').checked ? 'Hamba Allah' : $('nama').value.trim(), anonim: $('anonim').checked,
+      kontak: $('kontak').value.trim(), doa: $('doa').value.trim(),
+      metode: document.querySelector('input[name="metode"]:checked').value,
+    });
+    location.href = `/kuitansi?id=${encodeURIComponent(rec.id)}`;
+  });
+
+  if (ins) {
+    $('akad-box').hidden = true;
+    const box = $('ins-box');
+    box.hidden = false;
+    box.innerHTML = `<span class="tag tag-green" style="justify-self:start">Bersama UNINUS · ${AKAD[ins.akad]}</span><strong>${ins.judul}</strong><span class="xs muted">Inisiator: ${ins.inisiator}</span>`;
+  }
+  renderPrograms();
+  renderChips();
+  sync();
+</script>

@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+---
+<Base title="Ajukan bantuan">
+  <PageHead title="Ajukan bantuan" lead="Untuk mahasiswa UNINUS yang membutuhkan beasiswa atau sedang menghadapi musibah. Data Anda hanya dilihat amil dan tidak pernah ditampilkan ke publik." crumbs={[{ href: '/', label: 'Beranda' }]} />
+  <section class="section">
+    <div class="wrap ab">
+      <form id="f" class="card card-pad" novalidate>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend class="label">Jenis bantuan</legend>
+          <div class="chips" style="margin-top:8px">
+            <label class="chip"><input class="sr-only" type="radio" name="jenis" value="beasiswa" checked />Beasiswa<small>Smart atau Qur'an Scholarship</small></label>
+            <label class="chip"><input class="sr-only" type="radio" name="jenis" value="emergency" />Emergency Fund<small>Musibah atau biaya mendadak</small></label>
+          </div>
+        </fieldset>
+        <div class="grid grid-2" style="margin-top:16px">
+          <label class="field"><span class="label">Nama lengkap</span><input class="input" name="nama" required autocomplete="name" /></label>
+          <label class="field" style="margin-top:0"><span class="label">NIM</span><input class="input" name="nim" required inputmode="numeric" /></label>
+          <label class="field" style="margin-top:0"><span class="label">Fakultas dan prodi</span><input class="input" name="prodi" required /></label>
+          <label class="field" style="margin-top:0"><span class="label">Nomor WhatsApp</span><input class="input" name="wa" required inputmode="tel" /></label>
+        </div>
+        <label class="field"><span class="label">Ceritakan kondisi Anda</span><textarea class="textarea" name="cerita" required placeholder="Singkat saja: apa yang terjadi dan bantuan apa yang dibutuhkan."></textarea></label>
+        <label class="field"><span class="label">Kebutuhan dana (perkiraan)</span><span class="input-money"><input class="input" name="dana" inputmode="numeric" /></span></label>
+        <label class="field"><span class="label">Dokumen pendukung <span class="muted" style="font-weight:400">(KTM, SKTM, atau bukti musibah)</span></span><input class="input" type="file" name="dok" multiple accept="image/*,.pdf" /><span class="hint">Di prototipe, dokumen tidak diunggah ke mana pun.</span></label>
+        <label class="check field"><input type="checkbox" name="setuju" required /><span class="small">Data yang saya isi benar dan saya bersedia diverifikasi atau disurvei.</span></label>
+        <button class="btn btn-primary btn-block" style="margin-top:20px" type="submit">Kirim pengajuan</button>
+      </form>
+      <aside>
+        <div id="done" class="card card-pad" hidden>
+          <span class="tag tag-green"><Icon name="check" />Terkirim</span>
+          <h2 class="h3" style="margin-top:12px">Simpan nomor tiket Anda</h2>
+          <p class="ticket num serif" id="tiket"></p>
+          <a class="btn btn-primary btn-sm" id="lacak" href="/lacak">Lacak status</a>
+        </div>
+        <h2 class="h3" style="margin-top:8px">Setelah Anda mengirim</h2>
+        <ol class="steps">
+          <li><strong>Diterima</strong><span class="muted small">Anda mendapat nomor tiket</span></li>
+          <li><strong>Diverifikasi</strong><span class="muted small">Bidang Data & Mustahik memeriksa berkas</span></li>
+          <li><strong>Disurvei</strong><span class="muted small">Bila perlu, amil menghubungi atau berkunjung</span></li>
+          <li><strong>Disetujui</strong><span class="muted small">Keputusan dikirim lewat WhatsApp</span></li>
+          <li><strong>Disalurkan</strong><span class="muted small">Langsung ke bagian keuangan kampus atau ke Anda</span></li>
+        </ol>
+        <p class="note" style="margin-top:12px"><Icon name="lock" />Identitas penerima tidak pernah dipublikasikan tanpa izin. Cerita dampak selalu memakai nama samaran.</p>
+      </aside>
+    </div>
+  </section>
+</Base>
+<style>
+  .ab { display: grid; gap: 32px; }
+  @media (min-width: 980px) { .ab { grid-template-columns: minmax(0, 640px) 1fr; gap: 56px; } }
+  .chip:has(input:checked) { border-color: var(--green); background: var(--green-tint); box-shadow: inset 0 0 0 1px var(--green); }
+  .ticket { font-size: 1.6rem; font-weight: 600; margin: 8px 0 14px; }
+  #done { margin-bottom: 24px; }
+  .steps { list-style: none; counter-reset: s; margin-top: 16px; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 18px 44px; display: flex; flex-direction: column; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; }
+</style>
+<script>
+  import { addBantuan } from '../scripts/store.js';
+  import { toast } from '../scripts/shell.js';
+  const f = document.getElementById('f');
+  f.elements.dana.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? Number(d).toLocaleString('id-ID') : ''; });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const bad = [...f.querySelectorAll('[required]')].find((el) => (el.type === 'checkbox' ? !el.checked : !el.value.trim()));
+    if (bad) { toast('Lengkapi isian yang wajib'); bad.focus(); return; }
+    const v = Object.fromEntries(new FormData(f));
+    delete v.dok;
+    const rec = addBantuan({ ...v, dana: Number(String(v.dana || '').replace(/\D/g, '')) });
+    document.getElementById('tiket').textContent = rec.tiket;
+    document.getElementById('lacak').href = `/lacak?tiket=${encodeURIComponent(rec.tiket)}`;
+    document.getElementById('done').hidden = false;
+    f.reset();
+    document.getElementById('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+</script>

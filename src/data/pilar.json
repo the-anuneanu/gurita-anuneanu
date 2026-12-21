@@ -1,0 +1,32 @@
+[
+  {
+    "id": "zakat", "nama": "Zakat", "icon": "hand-coins", "fokus": "Kebutuhan hari ini",
+    "kalimat": "Menunaikan kewajiban, menuntaskan kebutuhan mustahik hari ini.",
+    "sifat": "Wajib bagi yang mencapai nisab, disalurkan hanya kepada delapan asnaf.",
+    "ajakan": "Tunaikan Zakat"
+  },
+  {
+    "id": "infak", "nama": "Infak", "icon": "hand-heart", "fokus": "Komitmen rutin",
+    "kalimat": "Kontribusi terencana untuk pendidikan, dakwah, dan kemaslahatan.",
+    "sifat": "Sukarela, fleksibel, paling cocok dijadikan rutin bulanan.",
+    "ajakan": "Mulai Berinfak"
+  },
+  {
+    "id": "sedekah", "nama": "Sedekah", "icon": "heart", "fokus": "Respons cepat",
+    "kalimat": "Kebaikan spontan untuk merespons persoalan sosial dan kemanusiaan.",
+    "sifat": "Sukarela, nominal bebas, sering dipicu momen.",
+    "ajakan": "Bersedekah"
+  },
+  {
+    "id": "wakaf", "nama": "Wakaf", "icon": "tree", "fokus": "Masa depan",
+    "kalimat": "Investasi sosial: pokoknya tetap, manfaatnya terus mengalir.",
+    "sifat": "Pokok wakaf tidak berkurang, hasil kelolaannya untuk pendidikan.",
+    "ajakan": "Berwakaf"
+  },
+  {
+    "id": "bersama", "nama": "Bersama UNINUS", "icon": "users-three", "fokus": "Partisipasi kolektif",
+    "kalimat": "Inisiatif kolaborasi sosial dengan target dan tenggat yang jelas.",
+    "sifat": "Setiap inisiatif terikat satu akad dan diverifikasi amil.",
+    "ajakan": "Ikut Berpartisipasi"
+  }
+]

@@ -1,0 +1,79 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import InitiativeCard from '../../components/InitiativeCard.astro';
+import Icon from '../../components/Icon.astro';
+import inisiatif from '../../data/inisiatif.json';
+import { rupiah } from '../../lib/format.js';
+const total = inisiatif.reduce((a, b) => a + b.terkumpul, 0);
+const kontributor = inisiatif.reduce((a, b) => a + b.kontributor, 0);
+const filters = [['semua', 'Semua'], ['lembaga', 'Lembaga'], ['alumni', 'Alumni'], ['pribadi', 'Pribadi'], ['kemitraan', 'Kemitraan']];
+---
+<Base title="Bersama UNINUS" description="Inisiatif kolaborasi sosial sivitas UNINUS dengan target dan tenggat yang jelas.">
+  <PageHead eyebrow="Inisiatif kolaborasi sosial" title="Bersama UNINUS" lead="Partisipasi kolektif untuk tujuan yang jelas: ada target dukungan, tenggat, kabar terbaru, dan wajah inisiatornya. Setiap inisiatif terikat satu akad dan diverifikasi amil." crumbs={[{ href: '/', label: 'Beranda' }]}>
+    <div class="b-stats">
+      <div><p class="stat-num">{rupiah(total)}</p><p class="stat-label">dukungan terhimpun · data contoh</p></div>
+      <div><p class="stat-num">{kontributor.toLocaleString('id-ID')}</p><p class="stat-label">kontributor berpartisipasi</p></div>
+      <div class="b-cta">
+        <a class="btn btn-primary" href="/bersama/ajukan"><Icon name="plus" size={18} />Ajukan inisiatif</a>
+      </div>
+    </div>
+  </PageHead>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="seg filt" role="tablist" aria-label="Saring inisiatif">
+        {filters.map(([id, l], i) => <button role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-f={id}>{l}</button>)}
+      </div>
+      <div class="grid grid-3" id="ilist" style="margin-top:24px">
+        {inisiatif.map((i) => <div data-jenis={i.jenis} style="display:contents"><InitiativeCard i={i} /></div>)}
+      </div>
+      <div id="local" class="grid grid-3" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap rules">
+      <div>
+        <h2 class="h2">Aturan main</h2>
+        <p class="muted" style="margin-top:8px">Berlaku untuk setiap inisiatif, dari lembaga maupun sivitas.</p>
+      </div>
+      <ol class="rule-list">
+        <li><strong>Dukungan selalu masuk ke rekening lembaga.</strong> Tidak pernah ke rekening pribadi inisiator.</li>
+        <li><strong>Diverifikasi sebelum tayang.</strong> Inisiatif ajuan sivitas baru tampil setelah amil memeriksa tujuan dan penerimanya.</li>
+        <li><strong>Kelebihan dukungan dialihkan</strong> ke program sejenis dan diumumkan di halaman inisiatif.</li>
+        <li><strong>Inisiator wajib memberi kabar penyaluran.</strong> Laporan akhir muncul di halaman yang sama.</li>
+      </ol>
+    </div>
+  </section>
+</Base>
+<style>
+  .b-stats { display: flex; flex-wrap: wrap; gap: 32px; align-items: end; margin-top: 28px; }
+  .b-cta { margin-left: auto; }
+  @media (max-width: 640px) { .b-cta { margin-left: 0; width: 100%; } .b-cta .btn { width: 100%; } }
+  .filt { flex-wrap: nowrap; overflow-x: auto; max-width: 560px; }
+  .rules { display: grid; gap: 24px; }
+  @media (min-width: 900px) { .rules { grid-template-columns: 1fr 1.4fr; gap: 56px; } }
+  .rule-list { list-style: none; counter-reset: r; display: grid; gap: 0; }
+  .rule-list li { counter-increment: r; padding: 16px 0 16px 44px; border-bottom: 1px solid var(--line); position: relative; color: var(--ink-2); }
+  .rule-list li strong { color: var(--ink); }
+  .rule-list li::before { content: counter(r); position: absolute; left: 0; top: 16px; font-family: var(--serif); font-weight: 600; font-size: 1.3rem; color: var(--gold-text); }
+</style>
+<script>
+  import { load, rupiah, esc } from '../../scripts/store.js';
+  const tabs = document.querySelectorAll('[data-f]');
+  const items = document.querySelectorAll('#ilist > [data-jenis]');
+  tabs.forEach((t) => t.addEventListener('click', () => {
+    tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    items.forEach((el) => (el.style.display = t.dataset.f === 'semua' || el.dataset.jenis === t.dataset.f ? 'contents' : 'none'));
+  }));
+  const mine = load().inisiatif.filter((i) => i.status === 'disetujui');
+  document.getElementById('local').innerHTML = mine.map((i) => `
+    <article class="card card-pad" style="display:grid;gap:8px">
+      <span class="tag tag-green" style="justify-self:start">Baru disetujui amil · tersimpan di browser ini</span>
+      <h3 class="h3">${esc(i.judul)}</h3>
+      <p class="xs muted">oleh ${esc(i.inisiator)}</p>
+      <div class="progress"><i style="width:0%"></i></div>
+      <p class="small"><strong class="num">${rupiah(0)}</strong> <span class="muted xs">dari ${rupiah(i.target)}</span></p>
+    </article>`).join('');
+</script>

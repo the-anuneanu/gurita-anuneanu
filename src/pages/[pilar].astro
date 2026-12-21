@@ -1,0 +1,169 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import PageHead from '../components/PageHead.astro';
+import ProgramCard from '../components/ProgramCard.astro';
+import pilarData from '../data/pilar.json';
+import programs from '../data/programs.json';
+import { rupiah, singkat } from '../lib/format.js';
+
+export function getStaticPaths() {
+  return ['zakat', 'infak', 'sedekah', 'wakaf'].map((pilar) => ({ params: { pilar } }));
+}
+const { pilar } = Astro.params;
+const p = pilarData.find((x) => x.id === pilar);
+const list = programs.filter((x) => x.pilar === pilar);
+const total = list.reduce((a, b) => a + b.terkumpul, 0);
+const jenisZakat = [
+  { id: 'penghasilan', nama: 'Zakat penghasilan', ket: '2,5% dari penghasilan bruto bila mencapai nisab Rp7.640.144 per bulan.' },
+  { id: 'mal', nama: 'Zakat mal', ket: 'Tabungan, deposito, dan investasi yang mencapai nisab dan berlalu satu haul.' },
+  { id: 'emas', nama: 'Zakat emas dan perak', ket: 'Emas di atas 85 gram atau perak di atas 595 gram yang disimpan satu tahun.' },
+  { id: 'perdagangan', nama: 'Zakat perdagangan', ket: 'Aset lancar usaha dikurangi utang jatuh tempo, 2,5%.' },
+];
+const katalog = programs.find((x) => x.slug === 'wakaf-kursi-kuliah')?.satuan ?? [];
+const sibling = pilar === 'infak' ? { href: '/sedekah', label: 'Lihat program sedekah' } : pilar === 'sedekah' ? { href: '/infak', label: 'Lihat program infak' } : null;
+---
+<Base title={p.nama} description={p.kalimat}>
+  <PageHead title={p.nama} lead={p.kalimat} eyebrow={p.fokus} crumbs={[{ href: '/', label: 'Beranda' }]}>
+    <div class="head-meta">
+      <p class="note" style="max-width:640px"><Icon name="info" />{p.sifat}</p>
+      <div class="head-stats">
+        <div><p class="stat-num">{singkat(total)}</p><p class="stat-label">terhimpun · data contoh</p></div>
+        <div><p class="stat-num">{list.length}</p><p class="stat-label">program</p></div>
+      </div>
+    </div>
+    <div class="head-cta">
+      {pilar === 'zakat' ? (
+        <>
+          <a class="btn btn-primary" href="/kalkulator">Hitung zakat saya <Icon name="arrow-right" size={18} /></a>
+          <a class="btn btn-outline" href="/bayar?akad=zakat">Langsung tunaikan</a>
+        </>
+      ) : (
+        <a class="btn btn-primary" href={`/bayar?akad=${pilar}`}>{p.ajakan} <Icon name="arrow-right" size={18} /></a>
+      )}
+    </div>
+  </PageHead>
+
+  {pilar === 'zakat' && (
+    <section class="section">
+      <div class="wrap">
+        <h2 class="h2">Cara menunaikan</h2>
+        <div class="jenis">
+          {jenisZakat.map((j) => (
+            <a href={`/kalkulator#${j.id}`} class="jenis-item">
+              <span class="h3">{j.nama}</span>
+              <span class="muted small">{j.ket}</span>
+              <span class="link-more">Hitung <Icon name="arrow-right" size={16} /></span>
+            </a>
+          ))}
+        </div>
+        <div class="grid grid-2" style="margin-top:24px">
+          <a href="/zakat/payroll" class="card card-pad feature">
+            <span class="tag tag-green">Untuk dosen dan tendik</span>
+            <h3 class="h3">UNINUS Zakat Payroll</h3>
+            <p class="muted small">Satu Klik, Tunaikan Zakat. Setujui sekali, zakat penghasilan dipotong otomatis dari gaji setiap bulan dan bukti setornya terbit sendiri.</p>
+            <span class="link-more">Lihat alurnya <Icon name="arrow-right" size={16} /></span>
+          </a>
+          <div class="card card-pad feature ramadan">
+            <span class="tag tag-gold"><Icon name="calendar" />Musiman · aktif saat Ramadan</span>
+            <h3 class="h3">Zakat Fitrah dan Fidyah</h3>
+            <p class="muted small">Banner ini muncul di beranda selama Ramadan. Zakat fitrah dihitung per jiwa, fidyah per hari puasa yang ditinggalkan.</p>
+            <a href="/kalkulator#fitrah" class="link-more">Coba kalkulatornya <Icon name="arrow-right" size={16} /></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {pilar === 'wakaf' && (
+    <section class="section">
+      <div class="wrap wakaf-explain">
+        <div>
+          <h2 class="h2">Pokoknya tetap, manfaatnya terus mengalir</h2>
+          <p class="lead" style="margin-top:12px">Wakaf uang dikelola nazhir resmi melalui Lembaga Keuangan Syariah Penerima Wakaf Uang (LKS-PWU). Nilai pokoknya tidak berkurang; hanya hasil kelolaannya yang disalurkan untuk pendidikan.</p>
+          <p class="note gold" style="margin-top:20px"><Icon name="certificate" />Setiap wakif menerima sertifikat wakaf digital yang bisa diunduh dari Kebaikanku.</p>
+        </div>
+        <ol class="flowline" aria-label="Alur wakaf">
+          <li><strong>Wakaf Anda</strong><span class="muted small">Pokok dicatat sebagai aset wakaf</span></li>
+          <li><strong>Dikelola nazhir</strong><span class="muted small">Melalui instrumen syariah seperti sukuk, atau aset produktif</span></li>
+          <li><strong>Hasil kelolaan</strong><span class="muted small">Disalurkan untuk beasiswa, riset, pengabdian, dan sarana</span></li>
+          <li class="loop"><strong>Pokok tetap utuh</strong><span class="muted small">Dan terus menghasilkan untuk angkatan berikutnya</span></li>
+        </ol>
+      </div>
+      <div class="wrap" style="margin-top:40px">
+        <h3 class="h3">Katalog Wakaf 1 Kursi Kuliah</h3>
+        <p class="muted small" style="margin-top:4px">Harga per barang ditetapkan amil. Nama wakif tercatat pada aset.</p>
+        <div class="katalog">
+          {katalog.map((k) => (
+            <a class="kat card" href={`/bayar?program=wakaf-kursi-kuliah&nominal=${k.n}`}>
+              <span class="small" style="font-weight:650">{k.arti.replace(/^satu /, '').replace(/^unit /, '')}</span>
+              <span class="num">{rupiah(k.n)}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {pilar === 'sedekah' && (
+    <section class="section">
+      <div class="wrap grid grid-2" style="align-items:center">
+        <div>
+          <h2 class="h2">Zakat Corner digital</h2>
+          <p class="lead" style="margin-top:12px">Satu QRIS untuk semua akad, hadir di acara kampus: penerimaan mahasiswa baru, wisuda, seminar, dies natalis, kegiatan Ramadan, dan reuni alumni. Pencatatan tiap akad tetap terpisah.</p>
+        </div>
+        <div class="card card-pad corner">
+          <Icon name="qr-code" size={56} />
+          <div>
+            <p style="font-weight:650">Pindai di booth, pilih akad di ponsel</p>
+            <p class="muted small">QRIS mengarah ke alur bayar ini dengan nama acara terisi otomatis.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="h2">Program {p.nama.toLowerCase()}</h2>
+          {pilar === 'zakat' && <p class="muted">Tidak yakin memilih? "Serahkan ke Amil" disalurkan ke asnaf yang paling membutuhkan saat ini.</p>}
+        </div>
+      </div>
+      <div class="grid grid-3">
+        {list.map((x) => <ProgramCard p={x} />)}
+      </div>
+      {sibling && <a href={sibling.href} class="link-more" style="margin-top:24px">{sibling.label} <Icon name="arrow-right" size={16} /></a>}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head-meta { display: grid; gap: 20px; margin-top: 24px; }
+  @media (min-width: 900px) { .head-meta { grid-template-columns: 1fr auto; align-items: end; } }
+  .head-stats { display: flex; gap: 32px; }
+  .head-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .jenis { display: grid; gap: 0; margin-top: 20px; border-top: 1px solid var(--line); }
+  @media (min-width: 900px) { .jenis { grid-template-columns: repeat(4, 1fr); } .jenis-item + .jenis-item { border-left: 1px solid var(--line); } }
+  .jenis-item { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .jenis-item:hover { background: var(--surface); }
+  .jenis-item .link-more { margin-top: auto; }
+  .feature { display: flex; flex-direction: column; gap: 10px; align-items: start; text-decoration: none; color: inherit; }
+  .feature .link-more { margin-top: auto; }
+  .ramadan { background: var(--gold-tint); border-color: transparent; }
+  .wakaf-explain { display: grid; gap: 32px; }
+  @media (min-width: 900px) { .wakaf-explain { grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; } }
+  .flowline { list-style: none; counter-reset: f; display: grid; gap: 0; }
+  .flowline li { counter-increment: f; position: relative; padding: 0 0 22px 48px; display: flex; flex-direction: column; }
+  .flowline li::before { content: counter(f); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; background: var(--gold-tint); color: var(--gold-text); }
+  .flowline li::after { content: ''; position: absolute; left: 15px; top: 36px; bottom: 4px; width: 2px; background: var(--line-2); }
+  .flowline li:last-child::after { display: none; }
+  .flowline li.loop::before { content: '↻'; background: var(--green-tint); color: var(--green-text); }
+  .katalog { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
+  @media (min-width: 900px) { .katalog { grid-template-columns: repeat(4, 1fr); } }
+  .kat { padding: 16px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; text-transform: capitalize; }
+  .kat:hover { border-color: var(--gold); }
+  .corner { display: flex; gap: 20px; align-items: center; }
+  .corner > svg { color: var(--green-text); flex: none; }
+</style>

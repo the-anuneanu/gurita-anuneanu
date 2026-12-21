@@ -1,0 +1,131 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import programs from '../data/programs.json';
+const names = Object.fromEntries(programs.map((p) => [p.slug, p.nama]));
+---
+<Base title="Kebaikanku" nav="akun">
+  <div class="wrap kb">
+    <header class="kb-head">
+      <div>
+        <p class="eyebrow">Kebaikanku</p>
+        <h1 class="h2" id="hello" style="margin-top:8px">Assalamu'alaikum</h1>
+        <p class="muted small" id="role">Riwayat kontribusi di browser ini.</p>
+      </div>
+      <div class="kb-actions">
+        <button class="btn btn-outline btn-sm" id="seed" type="button"><Icon name="user-circle" size={16} />Isi data demo</button>
+        <button class="btn btn-ghost btn-sm" id="reset" type="button"><Icon name="trash" size={16} />Hapus data</button>
+      </div>
+    </header>
+
+    <dl class="kb-stats" id="stats"></dl>
+
+    <div class="seg kb-tabs" role="tablist" aria-label="Bagian">
+      <button role="tab" aria-selected="true" data-t="riwayat">Riwayat</button>
+      <button role="tab" aria-selected="false" data-t="rutin">Rutin</button>
+      <button role="tab" aria-selected="false" data-t="dokumen">Bukti dan sertifikat</button>
+      <button role="tab" aria-selected="false" data-t="inisiatif">Inisiatifku</button>
+      <button role="tab" aria-selected="false" data-t="bantuan">Pengajuan bantuan</button>
+    </div>
+
+    <section data-p="riwayat"><div id="riwayat"></div></section>
+    <section data-p="rutin" hidden><div id="rutin"></div></section>
+    <section data-p="dokumen" hidden><div id="dokumen"></div></section>
+    <section data-p="inisiatif" hidden><div id="inisiatif"></div></section>
+    <section data-p="bantuan" hidden><div id="bantuan"></div></section>
+
+    <div class="note" style="margin-top:32px"><Icon name="lock" />Prototipe ini tidak memakai login. Data tersimpan di browser Anda saja. Di versi produksi, Kebaikanku memakai akun dengan nomor WhatsApp atau email kampus.</div>
+  </div>
+  <script type="application/json" id="names" set:html={JSON.stringify(names)}></script>
+</Base>
+<style>
+  .kb { padding-top: 32px; max-width: 880px; }
+  .kb-head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: end; }
+  .kb-actions { display: flex; gap: 6px; }
+  .kb-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0; }
+  .kb-tabs { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 16px; }
+  .kb-tabs button { flex: none; }
+  .kb :global(.stat-box) { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column-reverse; }
+  .kb :global(.stat-box dd) { margin: 0; font-size: 1.4rem; }
+  .kb :global(.row) { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: center; }
+  .kb :global(.row a.t) { font-weight: 650; text-decoration: none; }
+  .kb :global(.row a.t:hover) { text-decoration: underline; }
+  .kb :global(.empty) { padding: 40px 20px; text-align: center; color: var(--ink-2); border: 1px dashed var(--line-2); border-radius: var(--r); }
+  .kb :global(.empty .btn) { margin-top: 14px; }
+  .kb :global(.timeline) { display: flex; gap: 4px; margin-top: 10px; }
+  .kb :global(.timeline span) { flex: 1; height: 6px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); }
+  .kb :global(.timeline span.on) { background: var(--green); border-color: var(--green); }
+</style>
+<script>
+  import { load, update, seedDemo, rupiah, tgl, esc, STATUS_BANTUAN } from '../scripts/store.js';
+  import { toast } from '../scripts/shell.js';
+  const N = JSON.parse(document.getElementById('names').textContent);
+  const AK = { zakat: 'Zakat', infak: 'Infak', sedekah: 'Sedekah', wakaf: 'Wakaf' };
+  const $ = (id) => document.getElementById(id);
+  const empty = (msg, href, cta) => `<div class="empty"><p>${msg}</p>${href ? `<a class="btn btn-primary btn-sm" href="${href}">${cta}</a>` : ''}</div>`;
+
+  function render() {
+    const d = load();
+    if (d.user) { $('hello').textContent = `Assalamu'alaikum, ${d.user.nama.split(' (')[0]}`; $('role').textContent = d.user.peran + ' · akun demo'; }
+    const year = new Date().getFullYear();
+    const thisYear = d.tx.filter((t) => new Date(t.waktu).getFullYear() === year);
+    const sum = (arr) => arr.reduce((a, b) => a + b.nominal, 0);
+    $('stats').innerHTML = [
+      ['Total kontribusi ' + year, rupiah(sum(thisYear))],
+      ['Zakat tertunaikan ' + year, rupiah(sum(thisYear.filter((t) => t.akad === 'zakat')))],
+      ['Kontribusi rutin aktif', String(d.rutin.filter((r) => r.aktif).length)],
+    ].map(([a, b]) => `<div class="stat-box"><dt class="stat-label">${a}</dt><dd class="stat-num num">${b}</dd></div>`).join('');
+
+    $('riwayat').innerHTML = d.tx.length ? d.tx.map((t) => `
+      <div class="row">
+        <a class="t" href="/kuitansi?id=${encodeURIComponent(t.id)}">${esc(t.programNama || N[t.program] || t.program)}</a>
+        <strong class="num">${rupiah(t.nominal)}</strong>
+        <span class="xs muted">${tgl(t.waktu)} · ${AK[t.akad]}${t.rutin ? ' · rutin' : ''}</span>
+        <span class="xs muted num">${t.id}</span>
+      </div>`).join('') : empty('Belum ada kontribusi di browser ini.', '/bayar', 'Mulai berkontribusi');
+
+    $('rutin').innerHTML = d.rutin.length ? d.rutin.map((r) => `
+      <div class="row">
+        <span class="t" style="font-weight:650">${esc(N[r.program] || r.program)}</span>
+        <button class="btn btn-sm ${r.aktif ? 'btn-outline' : 'btn-primary'}" data-toggle="${r.id}">${r.aktif ? 'Jeda' : 'Aktifkan'}</button>
+        <span class="xs muted">${rupiah(r.nominal)} ${r.frekuensi === 'mingguan' ? 'per minggu' : 'per bulan'} · sejak ${tgl(r.mulai)} · ${r.aktif ? '<span style="color:var(--good);font-weight:600">aktif</span>' : 'dijeda'}</span>
+        <span></span>
+      </div>`).join('') : empty('Belum ada kontribusi rutin. Kebaikan kecil yang rutin lebih berdampak.', '/', 'Lihat pilihan rutin');
+    document.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => {
+      update((x) => { const r = x.rutin.find((y) => y.id === b.dataset.toggle); r.aktif = !r.aktif; });
+      render(); toast('Status kontribusi rutin diperbarui');
+    }));
+
+    const zakat = d.tx.filter((t) => t.akad === 'zakat');
+    const wakaf = d.tx.filter((t) => t.akad === 'wakaf');
+    $('dokumen').innerHTML = `
+      <div class="card card-pad" style="margin-bottom:12px">
+        <p style="font-weight:650">Rekap bukti setor zakat ${year}</p>
+        <p class="muted small">${zakat.length} transaksi · ${rupiah(sum(zakat.filter((t) => new Date(t.waktu).getFullYear() === year)))}. Pada versi produksi, rekap ini bisa dilampirkan pada SPT tahunan sesuai ketentuan.</p>
+        <button class="btn btn-outline btn-sm" style="margin-top:12px" onclick="window.print()">Cetak rekap</button>
+      </div>
+      ${wakaf.length ? wakaf.map((t) => `<div class="row"><a class="t" href="/kuitansi?id=${encodeURIComponent(t.id)}#sertifikat">Sertifikat wakaf · ${esc(t.programNama || N[t.program])}</a><strong class="num">${rupiah(t.nominal)}</strong><span class="xs muted">${tgl(t.waktu)}</span><span></span></div>`).join('') : empty('Sertifikat wakaf akan muncul di sini setelah Anda berwakaf.', '/wakaf', 'Lihat program wakaf')}`;
+
+    $('inisiatif').innerHTML = d.inisiatif.length ? d.inisiatif.map((i) => `
+      <div class="row">
+        <span style="font-weight:650">${esc(i.judul)}</span>
+        <span class="tag ${i.status === 'disetujui' ? 'tag-green' : i.status === 'ditolak' ? '' : 'tag-gold'}">${i.status === 'menunggu' ? 'Menunggu verifikasi' : i.status === 'disetujui' ? 'Tayang' : 'Perlu perbaikan'}</span>
+        <span class="xs muted">${i.id} · target ${rupiah(i.target)}</span><span></span>
+      </div>`).join('') : empty('Ajak orang terdekat mendukung program resmi lewat inisiatif Anda sendiri.', '/bersama/ajukan', 'Ajukan inisiatif');
+
+    $('bantuan').innerHTML = d.bantuan.length ? d.bantuan.map((b) => `
+      <div class="row">
+        <a class="t" href="/lacak?tiket=${encodeURIComponent(b.tiket)}">${b.jenis === 'emergency' ? 'Emergency Fund' : 'Beasiswa'} · ${b.tiket}</a>
+        <span class="tag tag-green">${STATUS_BANTUAN[b.status]}</span>
+        <div style="grid-column:1/-1"><div class="timeline">${STATUS_BANTUAN.map((_, k) => `<span class="${k <= b.status ? 'on' : ''}"></span>`).join('')}</div></div>
+      </div>`).join('') : empty('Belum ada pengajuan bantuan.', '/ajukan-bantuan', 'Ajukan bantuan');
+  }
+
+  document.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-t]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('[data-p]').forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t));
+  }));
+  $('seed').addEventListener('click', () => { seedDemo(); render(); toast('Data demo ditambahkan'); });
+  $('reset').addEventListener('click', () => { localStorage.removeItem('zw-data-v1'); location.reload(); });
+  render();
+</script>

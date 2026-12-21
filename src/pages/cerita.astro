@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Frame from '../components/Frame.astro';
+import cerita from '../data/cerita.json';
+import programs from '../data/programs.json';
+const name = Object.fromEntries(programs.map((p) => [p.slug, p.nama]));
+---
+<Base title="Cerita dampak">
+  <PageHead title="Cerita dampak" lead="Bukan sekadar ajakan berzakat, tetapi apa yang terjadi setelah Anda berzakat." crumbs={[{ href: '/', label: 'Beranda' }]} />
+  <section class="section">
+    <div class="wrap">
+      {cerita.map((c) => (
+        <article class="st" id={c.slug}>
+          <Frame ratio="4 / 3" />
+          <div>
+            <p class="eyebrow"><a href={`/program/${c.program}`}>{name[c.program]}</a></p>
+            <h2 class="h2" style="margin:8px 0 18px;font-weight:500">{c.judul}</h2>
+            <dl class="psi">
+              <div><dt>Masalah</dt><dd>{c.masalah}</dd></div>
+              <div><dt>Solusi</dt><dd>{c.solusi}</dd></div>
+              <div><dt>Dampak</dt><dd>{c.dampak}</dd></div>
+            </dl>
+            <p class="xs muted" style="margin-top:12px">{c.catatan}</p>
+            <a class="btn btn-primary btn-sm" href={`/program/${c.program}`} style="margin-top:16px">Jadilah bagian dari solusi</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</Base>
+<style>
+  .st { display: grid; gap: 24px; padding: 32px 0; border-bottom: 1px solid var(--line); }
+  .st:first-child { padding-top: 0; }
+  @media (min-width: 900px) { .st { grid-template-columns: 1fr 1.3fr; gap: 48px; align-items: start; } }
+  .eyebrow a { text-decoration: none; color: var(--gold-text); }
+  .psi { margin: 0; display: grid; gap: 14px; }
+  .psi dt { font-size: 0.75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-text); }
+  .psi dd { margin: 4px 0 0; }
+</style>

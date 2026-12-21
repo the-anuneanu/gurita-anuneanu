@@ -1,0 +1,45 @@
+---
+import Icon from './Icon.astro';
+import Frame from './Frame.astro';
+import { rupiah, singkat, persen } from '../lib/format.js';
+interface Props { p: any; compact?: boolean }
+const { p, compact = false } = Astro.props;
+const unit = p.satuan?.[p.satuan.length - 1];
+---
+<article class="pcard card">
+  <a href={`/program/${p.slug}`} class="pcard-link" aria-label={p.nama}></a>
+  {!compact && <Frame icon={p.icon} />}
+  <div class="pcard-body">
+    <div class="pcard-tags">
+      {p.zakat && <span class="tag tag-green"><Icon name="check" />Bisa dengan zakat</span>}
+      {p.rutin && <span class="tag">Rutin</span>}
+      {p.investasiSosial && <span class="tag tag-gold">Investasi sosial</span>}
+      {p.pendanaanDampak && <span class="tag tag-gold">Pendanaan dampak</span>}
+    </div>
+    <h3 class="h3">{p.nama}</h3>
+    <p class="muted small">{p.ringkas}</p>
+    {unit && (
+      <p class="pcard-unit small"><strong class="num">{rupiah(unit.n)}</strong> <span class="muted">{unit.arti.startsWith('per') ? unit.arti : `= ${unit.arti}`}</span></p>
+    )}
+    {p.target ? (
+      <div class="pcard-prog">
+        <div class="progress"><i style={`width:${persen(p.terkumpul, p.target)}%`}></i></div>
+        <p class="xs muted num">{singkat(p.terkumpul)} dari {singkat(p.target)}</p>
+      </div>
+    ) : (
+      <p class="xs muted num pcard-foot">{singkat(p.terkumpul)} terhimpun{p.penerima ? ` · ${p.penerima} penerima` : ''}{p.kontributor ? ` · ${p.kontributor.toLocaleString('id-ID')} kontributor` : ''}</p>
+    )}
+  </div>
+</article>
+<style>
+  .pcard { position: relative; display: flex; flex-direction: column; padding: 12px; gap: 14px; transition: border-color .15s; }
+  .pcard:hover { border-color: var(--line-2); }
+  .pcard:hover .h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .pcard-link { position: absolute; inset: 0; z-index: 1; border-radius: var(--r); }
+  .pcard-body { display: flex; flex-direction: column; gap: 8px; padding: 0 6px 6px; flex: 1; }
+  .pcard-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+  .pcard-tags:empty { display: none; }
+  .pcard-unit { padding-top: 10px; margin-top: auto; border-top: 1px dashed var(--line-2); }
+  .pcard-prog { display: grid; gap: 6px; }
+  .pcard-foot { margin-top: 2px; }
+</style>

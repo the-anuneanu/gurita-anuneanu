@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+---
+<Base title="Lacak pengajuan">
+  <PageHead title="Lacak pengajuan" lead="Masukkan nomor tiket yang Anda terima saat mengajukan bantuan." crumbs={[{ href: '/', label: 'Beranda' }, { href: '/ajukan-bantuan', label: 'Ajukan bantuan' }]} />
+  <section class="section">
+    <div class="wrap" style="max-width:640px">
+      <form id="f" class="lf">
+        <input class="input num" name="t" id="t" placeholder="BNT-2612-XXXXX" aria-label="Nomor tiket" />
+        <button class="btn btn-primary" type="submit">Lacak</button>
+      </form>
+      <div id="out" style="margin-top:24px"></div>
+    </div>
+  </section>
+</Base>
+<style>
+  .lf { display: flex; gap: 8px; }
+  .lf .input { flex: 1; text-transform: uppercase; }
+  #out :global(.tl) { list-style: none; margin-top: 20px; }
+  #out :global(.tl li) { position: relative; padding: 0 0 22px 36px; }
+  #out :global(.tl li::before) { content: ''; position: absolute; left: 6px; top: 4px; width: 14px; height: 14px; border-radius: 999px; border: 2px solid var(--line-2); background: var(--paper); }
+  #out :global(.tl li::after) { content: ''; position: absolute; left: 12px; top: 22px; bottom: 0; width: 2px; background: var(--line); }
+  #out :global(.tl li:last-child::after) { display: none; }
+  #out :global(.tl li.on::before) { background: var(--green); border-color: var(--green); }
+  #out :global(.tl li.now strong) { color: var(--green-text); }
+</style>
+<script>
+  import { load, tgl, esc, STATUS_BANTUAN } from '../scripts/store.js';
+  const out = document.getElementById('out');
+  const f = document.getElementById('f');
+  const KET = ['Pengajuan masuk ke sistem amil.', 'Berkas sedang diperiksa Bidang Data & Mustahik.', 'Amil akan menghubungi untuk survei bila diperlukan.', 'Pengajuan disetujui. Keputusan dikirim lewat WhatsApp.', 'Bantuan sudah disalurkan.'];
+  function show(t) {
+    const b = load().bantuan.find((x) => x.tiket.toUpperCase() === t.trim().toUpperCase());
+    if (!b) { out.innerHTML = `<div class="note">Tiket tidak ditemukan di browser ini. Pada prototipe, status hanya tersimpan di perangkat yang dipakai saat mengajukan.</div>`; return; }
+    out.innerHTML = `<div class="card card-pad">
+      <p class="eyebrow">${b.jenis === 'emergency' ? 'Emergency Fund' : 'Beasiswa'}</p>
+      <p class="h3" style="margin-top:6px">${esc(b.nama)} · <span class="num">${b.tiket}</span></p>
+      <p class="xs muted">Diajukan ${tgl(b.waktu)}</p>
+      <ol class="tl">${STATUS_BANTUAN.map((s, k) => `<li class="${k <= b.status ? 'on' : ''} ${k === b.status ? 'now' : ''}"><strong>${s}</strong><p class="small muted">${k <= b.status ? KET[k] : 'Menunggu'}</p></li>`).join('')}</ol>
+      <p class="xs muted">Di prototipe, status bisa dimajukan dari panel amil.</p></div>`;
+  }
+  f.addEventListener('submit', (e) => { e.preventDefault(); show(f.t.value); });
+  const q = new URLSearchParams(location.search).get('tiket');
+  if (q) { f.t.value = q; show(q); }
+</script>

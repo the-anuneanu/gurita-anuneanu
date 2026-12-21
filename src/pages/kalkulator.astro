@@ -1,0 +1,213 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+import z from '../data/zakat.json';
+import { rupiah } from '../lib/format.js';
+const tabs = [
+  ['penghasilan', 'Penghasilan'], ['mal', 'Mal'], ['emas', 'Emas & perak'], ['perdagangan', 'Perdagangan'], ['fitrah', 'Fitrah'], ['fidyah', 'Fidyah'],
+];
+---
+<Base title="Kalkulator zakat" nav="tunaikan">
+  <PageHead title="Kalkulator zakat" lead="Hitung dalam hitungan detik, lalu tunaikan langsung. Nominal dan jenis zakat terbawa otomatis ke langkah bayar." crumbs={[{ href: '/', label: 'Beranda' }, { href: '/zakat', label: 'Zakat' }]} />
+  <section class="section">
+    <div class="wrap calc">
+      <div>
+        <div class="seg calc-tabs" role="tablist" aria-label="Jenis zakat">
+          {tabs.map(([id, label], i) => <button role="tab" id={`tab-${id}`} aria-controls={`panel-${id}`} aria-selected={i === 0 ? 'true' : 'false'} data-tab={id}>{label}</button>)}
+        </div>
+
+        <form class="panel card card-pad" id="panel-penghasilan" data-panel="penghasilan" role="tabpanel" aria-labelledby="tab-penghasilan">
+          <div class="field">
+            <span class="label">Periode</span>
+            <div class="seg" style="max-width:320px">
+              <button type="button" aria-selected="true" data-periode="bulan">Per bulan</button>
+              <button type="button" aria-selected="false" data-periode="tahun">Per tahun</button>
+            </div>
+          </div>
+          <label class="field"><span class="label">Gaji atau penghasilan tetap</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="gaji" placeholder="0" /></span><span class="hint">Penghasilan bruto, sebelum dipotong pajak atau cicilan.</span></label>
+          <label class="field"><span class="label">Penghasilan lain</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="lain" placeholder="0" /></span><span class="hint">Honor mengajar, penelitian, proyek, sewa.</span></label>
+        </form>
+
+        <form class="panel card card-pad" id="panel-mal" data-panel="mal" role="tabpanel" hidden>
+          <label class="field"><span class="label">Tabungan dan uang tunai</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="tabungan" placeholder="0" /></span></label>
+          <label class="field"><span class="label">Deposito, saham, reksa dana</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="investasi" placeholder="0" /></span></label>
+          <label class="field"><span class="label">Piutang yang lancar</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="piutang" placeholder="0" /></span></label>
+          <label class="field"><span class="label">Utang jatuh tempo</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="utang" placeholder="0" /></span><span class="hint">Dikurangkan dari harta.</span></label>
+          <label class="field"><span class="label">Harga emas per gram hari ini</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="emasHarga" value={z.hargaEmasGram.toLocaleString('id-ID')} /></span><span class="hint">Nisab mal = 85 gram emas.</span></label>
+          <label class="check field"><input type="checkbox" name="haul" checked /><span>Harta ini sudah saya miliki selama satu tahun (haul)</span></label>
+        </form>
+
+        <form class="panel card card-pad" id="panel-emas" data-panel="emas" role="tabpanel" hidden>
+          <div class="grid grid-2">
+            <label class="field"><span class="label">Emas disimpan (gram)</span><input class="input" inputmode="decimal" name="gram" placeholder="0" /></label>
+            <label class="field"><span class="label">Harga emas per gram</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="emasHarga" value={z.hargaEmasGram.toLocaleString('id-ID')} /></span></label>
+            <label class="field" style="margin-top:0"><span class="label">Perak disimpan (gram)</span><input class="input" inputmode="decimal" name="perakGram" placeholder="0" /></label>
+            <label class="field" style="margin-top:0"><span class="label">Harga perak per gram</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="perakHarga" value={z.hargaPerakGram.toLocaleString('id-ID')} /></span></label>
+          </div>
+          <p class="hint" style="margin-top:12px">Emas yang dipakai sehari-hari dalam batas wajar tidak dihitung. Nisab emas 85 gram, perak 595 gram.</p>
+        </form>
+
+        <form class="panel card card-pad" id="panel-perdagangan" data-panel="perdagangan" role="tabpanel" hidden>
+          <label class="field"><span class="label">Kas dan saldo usaha</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="kas" placeholder="0" /></span></label>
+          <label class="field"><span class="label">Nilai stok barang dagangan</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="stok" placeholder="0" /></span><span class="hint">Dihitung dengan harga jual saat ini.</span></label>
+          <label class="field"><span class="label">Piutang dagang lancar</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="piutang" placeholder="0" /></span></label>
+          <label class="field"><span class="label">Utang dagang jatuh tempo</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="utang" placeholder="0" /></span></label>
+          <label class="field"><span class="label">Harga emas per gram</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="emasHarga" value={z.hargaEmasGram.toLocaleString('id-ID')} /></span></label>
+        </form>
+
+        <form class="panel card card-pad" id="panel-fitrah" data-panel="fitrah" role="tabpanel" hidden>
+          <span class="tag tag-gold" style="margin-bottom:14px"><Icon name="calendar" />Musiman · aktif saat Ramadan</span>
+          <label class="field"><span class="label">Jumlah jiwa yang ditanggung</span><input class="input" inputmode="numeric" name="jiwa" value="1" /></label>
+          <label class="field"><span class="label">Tarif per jiwa</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="tarif" value={z.tarifFitrah.toLocaleString('id-ID')} /></span><span class="hint">Setara 2,5 kg beras. Tarif contoh.</span></label>
+        </form>
+
+        <form class="panel card card-pad" id="panel-fidyah" data-panel="fidyah" role="tabpanel" hidden>
+          <span class="tag tag-gold" style="margin-bottom:14px"><Icon name="calendar" />Musiman · aktif saat Ramadan</span>
+          <label class="field"><span class="label">Jumlah hari puasa yang ditinggalkan</span><input class="input" inputmode="numeric" name="hari" placeholder="0" /></label>
+          <label class="field"><span class="label">Tarif per hari</span><span class="input-money"><input class="input" inputmode="numeric" data-money name="tarif" value={z.tarifFidyah.toLocaleString('id-ID')} /></span><span class="hint">Satu kali makan untuk satu orang miskin. Tarif contoh.</span></label>
+        </form>
+
+        <p class="xs muted" style="margin-top:14px">Nisab penghasilan {rupiah(z.nisabPenghasilanBulanan)} per bulan mengikuti {z.sumberNisab}. {z.catatanContoh}</p>
+      </div>
+
+      <aside class="result card" aria-live="polite">
+        <p class="eyebrow" id="r-title">Zakat penghasilan</p>
+        <p class="r-amount serif num" id="r-amount">Rp0</p>
+        <p class="r-per muted small" id="r-per">per bulan</p>
+        <p class="r-status" id="r-status">Isi penghasilan Anda untuk melihat hasilnya.</p>
+        <dl class="r-break small" id="r-break"></dl>
+        <div class="r-cta">
+          <a class="btn btn-primary btn-block" id="r-pay" href="/bayar?akad=zakat" aria-disabled="true">Tunaikan sekarang</a>
+          <a class="btn btn-outline btn-block" id="r-rutin" href="/bayar?akad=zakat">Jadikan rutin bulanan</a>
+        </div>
+        <p class="xs muted" style="margin-top:12px">Belum wajib zakat? Anda tetap bisa berinfak atau bersedekah. <a href="/infak">Lihat program infak</a></p>
+      </aside>
+    </div>
+  </section>
+  <script type="application/json" id="zdata" set:html={JSON.stringify(z)}></script>
+</Base>
+
+<style>
+  .calc { display: grid; gap: 24px; }
+  .calc > * { min-width: 0; }
+  @media (min-width: 980px) { .calc { grid-template-columns: 1fr 360px; gap: 40px; align-items: start; } }
+  .calc-tabs { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 16px; }
+  .calc-tabs button { flex: none; }
+  .result { padding: 24px; }
+  @media (min-width: 980px) { .result { position: sticky; top: 112px; } }
+  .r-amount { font-size: 2.6rem; font-weight: 600; line-height: 1.1; margin-top: 10px; color: var(--green-text); }
+  .r-status { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--sunken); font-size: 0.92rem; }
+  .r-status.ok { background: var(--green-tint); }
+  .r-break { margin: 16px 0; display: grid; gap: 6px; }
+  .r-break :global(div) { display: flex; justify-content: space-between; gap: 12px; }
+  .r-break :global(dt) { color: var(--ink-2); }
+  .r-break :global(dd) { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .r-cta { display: grid; gap: 8px; }
+  .r-cta a[aria-disabled='true'] { opacity: .45; pointer-events: none; }
+</style>
+
+<script>
+  const Z = JSON.parse(document.getElementById('zdata').textContent);
+  const rp = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
+  const val = (form, name) => {
+    const el = form.elements[name];
+    if (!el) return 0;
+    return Number(String(el.value).replace(/\./g, '').replace(',', '.')) || 0;
+  };
+  let tab = 'penghasilan';
+  let periode = 'bulan';
+
+  document.querySelectorAll('[data-money]').forEach((el) => {
+    el.addEventListener('input', () => {
+      const digits = el.value.replace(/\D/g, '');
+      el.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+    });
+  });
+
+  function show(t) {
+    tab = t;
+    document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    document.querySelectorAll('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== t));
+    if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t);
+    calc();
+  }
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+  document.querySelectorAll('[data-periode]').forEach((b) => b.addEventListener('click', () => {
+    periode = b.dataset.periode;
+    document.querySelectorAll('[data-periode]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    calc();
+  }));
+  document.querySelectorAll('[data-panel]').forEach((f) => {
+    f.addEventListener('input', calc);
+    f.addEventListener('submit', (e) => e.preventDefault());
+  });
+
+  function calc() {
+    const f = document.querySelector(`[data-panel="${tab}"]`);
+    let zakat = 0, title = '', per = '', status = '', ok = false, rows = [], jenis = tab, rutin = false;
+    if (tab === 'penghasilan') {
+      const total = val(f, 'gaji') + val(f, 'lain');
+      const nisab = periode === 'bulan' ? Z.nisabPenghasilanBulanan : Z.nisabPenghasilanBulanan * 12;
+      title = 'Zakat penghasilan'; per = periode === 'bulan' ? 'per bulan' : 'per tahun';
+      rows = [['Penghasilan bruto', rp(total)], ['Nisab ' + per, rp(nisab)]];
+      if (!total) status = 'Isi penghasilan Anda untuk melihat hasilnya.';
+      else if (total >= nisab) { zakat = total * 0.025; ok = true; status = `Penghasilan Anda di atas nisab, jadi zakatnya 2,5% atau ${rp(zakat)} ${per}.`; rutin = periode === 'bulan'; }
+      else status = `Penghasilan Anda di bawah nisab (kurang ${rp(nisab - total)}). Belum wajib zakat penghasilan.`;
+    } else if (tab === 'mal') {
+      const harta = val(f, 'tabungan') + val(f, 'investasi') + val(f, 'piutang') - val(f, 'utang');
+      const nisab = 85 * val(f, 'emasHarga');
+      const haul = f.elements.haul.checked;
+      title = 'Zakat mal'; per = 'satu kali per haul';
+      rows = [['Harta bersih', rp(harta)], ['Nisab (85 g emas)', rp(nisab)]];
+      if (harta <= 0) status = 'Isi harta Anda untuk melihat hasilnya.';
+      else if (!haul) status = 'Harta belum mencapai haul satu tahun. Zakat mal belum wajib.';
+      else if (harta >= nisab) { zakat = harta * 0.025; ok = true; status = `Harta bersih Anda di atas nisab, zakatnya 2,5% atau ${rp(zakat)}.`; }
+      else status = `Harta bersih di bawah nisab (kurang ${rp(nisab - harta)}). Belum wajib zakat mal.`;
+    } else if (tab === 'emas') {
+      const g = val(f, 'gram'), pg = val(f, 'perakGram');
+      const ze = g >= 85 ? g * val(f, 'emasHarga') * 0.025 : 0;
+      const zp = pg >= 595 ? pg * val(f, 'perakHarga') * 0.025 : 0;
+      zakat = ze + zp; title = 'Zakat emas dan perak'; per = 'satu kali per haul';
+      rows = [['Emas ' + g + ' g', g >= 85 ? rp(ze) : 'di bawah nisab'], ['Perak ' + pg + ' g', pg >= 595 ? rp(zp) : 'di bawah nisab']];
+      ok = zakat > 0;
+      status = !g && !pg ? 'Isi berat emas atau perak Anda.' : ok ? `Zakatnya 2,5% dari nilai yang mencapai nisab: ${rp(zakat)}.` : 'Emas dan perak Anda belum mencapai nisab.';
+    } else if (tab === 'perdagangan') {
+      const aset = val(f, 'kas') + val(f, 'stok') + val(f, 'piutang') - val(f, 'utang');
+      const nisab = 85 * val(f, 'emasHarga');
+      title = 'Zakat perdagangan'; per = 'satu kali per haul';
+      rows = [['Aset lancar bersih', rp(aset)], ['Nisab (85 g emas)', rp(nisab)]];
+      if (aset <= 0) status = 'Isi aset usaha Anda untuk melihat hasilnya.';
+      else if (aset >= nisab) { zakat = aset * 0.025; ok = true; status = `Aset usaha di atas nisab, zakatnya 2,5% atau ${rp(zakat)}.`; }
+      else status = `Aset usaha di bawah nisab (kurang ${rp(nisab - aset)}).`;
+    } else if (tab === 'fitrah') {
+      const j = val(f, 'jiwa');
+      zakat = j * val(f, 'tarif'); title = 'Zakat fitrah'; per = `untuk ${j} jiwa`; ok = zakat > 0;
+      rows = [['Jumlah jiwa', String(j)], ['Tarif per jiwa', rp(val(f, 'tarif'))]];
+      status = ok ? 'Tunaikan sebelum salat Idulfitri.' : 'Isi jumlah jiwa.';
+    } else if (tab === 'fidyah') {
+      const h = val(f, 'hari');
+      zakat = h * val(f, 'tarif'); title = 'Fidyah'; per = `untuk ${h} hari`; ok = zakat > 0;
+      rows = [['Jumlah hari', String(h)], ['Tarif per hari', rp(val(f, 'tarif'))]];
+      status = ok ? 'Fidyah disalurkan dalam bentuk makanan kepada fakir miskin.' : 'Isi jumlah hari.';
+    }
+    zakat = Math.round(zakat);
+    document.getElementById('r-title').textContent = title;
+    document.getElementById('r-amount').textContent = rp(zakat);
+    document.getElementById('r-per').textContent = per;
+    const st = document.getElementById('r-status');
+    st.textContent = status; st.classList.toggle('ok', ok);
+    document.getElementById('r-break').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    const pay = document.getElementById('r-pay');
+    const akad = tab === 'fidyah' ? 'fidyah' : 'zakat';
+    const base = `/bayar?akad=zakat&program=zakat-umum&jenis=${jenis}&nominal=${zakat}`;
+    pay.href = base;
+    pay.setAttribute('aria-disabled', String(!ok));
+    const rt = document.getElementById('r-rutin');
+    rt.href = base + '&rutin=1';
+    rt.hidden = !rutin;
+  }
+
+  const h = location.hash.slice(1);
+  show(['penghasilan', 'mal', 'emas', 'perdagangan', 'fitrah', 'fidyah'].includes(h) ? h : 'penghasilan');
+</script>

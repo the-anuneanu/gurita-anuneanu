@@ -1,0 +1,87 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Icon from '../../components/Icon.astro';
+import z from '../../data/zakat.json';
+const steps = [
+  ['Gaji', 'Data gaji bruto dari bagian kepegawaian'],
+  ['Kalkulator', 'Sistem menghitung nisab dan zakat 2,5%'],
+  ['Persetujuan', 'Dosen atau tendik menyetujui sekali'],
+  ['Pemotongan', 'Dipotong otomatis setiap bulan'],
+  ['Setor', 'Disetor ke rekening zakat UPZ'],
+  ['Bukti', 'Bukti setor terbit otomatis'],
+  ['Laporan', 'Rekap tahunan untuk SPT'],
+];
+---
+<Base title="Zakat Payroll" nav="zakat">
+  <PageHead eyebrow="Pratinjau fase berikutnya" title="UNINUS Zakat Payroll" lead="Satu Klik, Tunaikan Zakat. Untuk dosen dan tenaga kependidikan yang telah memenuhi ketentuan zakat: setujui sekali, sisanya berjalan otomatis." crumbs={[{ href: '/', label: 'Beranda' }, { href: '/zakat', label: 'Zakat' }]} />
+  <section class="section">
+    <div class="wrap">
+      <ol class="pipe">
+        {steps.map(([a, b], i) => <li><span class="pn num">{i + 1}</span><strong>{a}</strong><span class="muted xs">{b}</span></li>)}
+      </ol>
+      <p class="note" style="margin-top:24px"><Icon name="info" />Tidak semua wajib berzakat melalui UPZ. Targetnya, 100% dosen dan tendik mendapat edukasi dan konsultasi zakat. Integrasi dengan data kepegawaian dibangun di fase backend.</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap pr">
+      <form class="card card-pad" id="f">
+        <h2 class="h3">Coba simulasi persetujuan</h2>
+        <label class="field" style="margin-top:16px"><span class="label">Nama</span><input class="input" name="nama" value="Dr. Siti Rahmawati (contoh)" /></label>
+        <label class="field"><span class="label">Unit kerja</span><input class="input" name="unit" value="FKIP" /></label>
+        <label class="field"><span class="label">Gaji bruto per bulan</span><span class="input-money"><input class="input" name="gaji" inputmode="numeric" value="12.500.000" /></span><span class="hint">Pada versi produksi terisi otomatis dari data kepegawaian.</span></label>
+        <div class="calc-out" id="out"></div>
+        <label class="check field"><input type="checkbox" name="setuju" /><span class="small">Saya menyetujui pemotongan zakat penghasilan setiap bulan dan dapat membatalkannya kapan saja.</span></label>
+        <button class="btn btn-primary btn-block" style="margin-top:18px" type="submit">Setujui Zakat Payroll</button>
+      </form>
+      <div class="slip card" id="slip" aria-live="polite">
+        <p class="eyebrow">Contoh slip gaji · Januari 2027</p>
+        <dl id="slip-dl"></dl>
+        <p class="xs muted" style="margin-top:14px" id="slip-note">Setujui di sebelah kiri untuk melihat baris zakat pada slip.</p>
+      </div>
+    </div>
+  </section>
+  <script type="application/json" id="zp" set:html={JSON.stringify({ nisab: z.nisabPenghasilanBulanan })}></script>
+</Base>
+<style>
+  .pipe { list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (min-width: 900px) { .pipe { grid-template-columns: repeat(7, 1fr); gap: 0; } .pipe li { border-left: 1px solid var(--line); } .pipe li:first-child { border-left: 0; } }
+  .pipe li { display: flex; flex-direction: column; gap: 4px; padding: 14px; }
+  .pn { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; background: var(--green-tint); color: var(--green-text); font-weight: 700; font-size: 0.8rem; margin-bottom: 6px; }
+  .pr { display: grid; gap: 24px; }
+  @media (min-width: 900px) { .pr { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; } }
+  .calc-out { margin-top: 16px; padding: 14px; border-radius: 10px; background: var(--sunken); font-size: 0.92rem; }
+  .slip { padding: 24px; font-family: var(--sans); }
+  .slip :global(dl) { display: grid; gap: 0; margin: 14px 0 0; }
+  .slip :global(dl div) { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--line-2); font-variant-numeric: tabular-nums; }
+  .slip :global(dl div.z) { color: var(--green-text); font-weight: 650; }
+  .slip :global(dl div.tot) { border-bottom: 0; font-weight: 700; }
+</style>
+<script>
+  import { update } from '../../scripts/store.js';
+  import { toast } from '../../scripts/shell.js';
+  const { nisab } = JSON.parse(document.getElementById('zp').textContent);
+  const f = document.getElementById('f');
+  const rp = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
+  let agreed = false;
+  const gaji = () => Number(f.gaji.value.replace(/\D/g, '')) || 0;
+  function render() {
+    const g = gaji();
+    const wajib = g >= nisab;
+    const z = wajib ? Math.round(g * 0.025) : 0;
+    document.getElementById('out').innerHTML = wajib ? `Di atas nisab ${rp(nisab)}. Zakat per bulan: <strong>${rp(z)}</strong>.` : `Di bawah nisab ${rp(nisab)}. Zakat payroll belum diperlukan; Anda tetap bisa ikut infak rutin.`;
+    const pph = Math.round(g * 0.05);
+    const rows = [['Gaji bruto', rp(g)], ['PPh 21 (contoh)', '−' + rp(pph)], ...(agreed && wajib ? [['Zakat penghasilan', '−' + rp(z), 'z']] : []), ['Diterima', rp(g - pph - (agreed ? z : 0)), 'tot']];
+    document.getElementById('slip-dl').innerHTML = rows.map(([a, b, c]) => `<div class="${c || ''}"><dt>${a}</dt><dd style="margin:0">${b}</dd></div>`).join('');
+    document.getElementById('slip-note').textContent = agreed ? 'Bukti setor zakat terbit otomatis setiap bulan di Kebaikanku.' : 'Setujui di sebelah kiri untuk melihat baris zakat pada slip.';
+  }
+  f.gaji.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? Number(d).toLocaleString('id-ID') : ''; render(); });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!f.setuju.checked) { toast('Centang persetujuan terlebih dahulu'); return; }
+    agreed = true;
+    update((d) => (d.payroll = { nama: f.nama.value, unit: f.unit.value, gaji: gaji(), waktu: new Date().toISOString() }));
+    render(); toast('Zakat Payroll disetujui (simulasi)');
+  });
+  render();
+</script>

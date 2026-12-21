@@ -1,0 +1,165 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+import L from '../data/laporan.json';
+import programs from '../data/programs.json';
+import { rupiah, singkat, angka, tanggal } from '../lib/format.js';
+const name = Object.fromEntries(programs.map((p) => [p.slug, p.nama]));
+const akad = [['zakat', 'Zakat'], ['infak', 'Infak'], ['sedekah', 'Sedekah'], ['wakaf', 'Wakaf']];
+const totalMasuk = Object.values(L.masuk).reduce((a, b) => a + b, 0);
+const totalSumber = L.sumber.reduce((a, b) => a + b.n, 0);
+const penerimaManfaat = L.salurProgram.reduce((a, b) => a + b.penerima, 0);
+// Grafik batang: dana masuk dan tersalur per bulan.
+const W = 640, H = 240, padL = 48, padB = 28, padT = 12;
+const max = Math.ceil(Math.max(...L.bulanan.flatMap((b) => [b.masuk, b.salur])) / 50e6) * 50e6;
+const ticks = Array.from({ length: max / 50e6 + 1 }, (_, i) => i * 50e6);
+const bw = (W - padL - 16) / L.bulanan.length;
+const y = (v) => padT + (H - padT - padB) * (1 - v / max);
+const salur = [...L.salurProgram].sort((a, b) => b.n - a.n);
+---
+<Base title="Laporan transparansi">
+  <PageHead eyebrow={`Periode ${L.periode} · data contoh`} title="Laporan transparansi" lead="Dana masuk dan penyaluran dicatat terpisah per akad. Zakat hanya untuk delapan asnaf, wakaf hanya disalurkan hasil kelolaannya." crumbs={[{ href: '/', label: 'Beranda' }]}>
+    <p class="xs muted" style="margin-top:12px">Diperbarui {tanggal(L.diperbarui)}. Pada versi produksi, angka ini terisi otomatis dari sistem pencatatan amil.</p>
+  </PageHead>
+
+  <section class="section">
+    <div class="wrap">
+      <dl class="big">
+        <div><dt class="stat-label">Penghimpunan dukungan</dt><dd class="stat-num">{rupiah(totalMasuk)}</dd></div>
+        <div><dt class="stat-label">Tersalur</dt><dd class="stat-num">{rupiah(L.tersalur)}</dd></div>
+        <div><dt class="stat-label">Penerima manfaat</dt><dd class="stat-num">{angka(penerimaManfaat)}</dd></div>
+        <div><dt class="stat-label">Wakaf terhimpun (pokok)</dt><dd class="stat-num">{rupiah(L.wakafTerkumpul)}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap two">
+      <div>
+        <h2 class="h2">Dana masuk dan tersalur</h2>
+        <p class="muted small" style="margin-top:6px">Lima bulan terakhir, dalam rupiah.</p>
+        <div class="legend small"><span><i class="lg in"></i>Masuk</span><span><i class="lg out"></i>Tersalur</span></div>
+        <svg viewBox={`0 0 ${W} ${H}`} class="chart" role="img" aria-label="Grafik dana masuk dan tersalur per bulan">
+          {ticks.map((t) => (
+            <g>
+              <line x1={padL} x2={W - 8} y1={y(t)} y2={y(t)} class="grid" />
+              <text x={padL - 8} y={y(t) + 4} text-anchor="end" class="tick">{t === 0 ? '0' : `${t / 1e6} jt`}</text>
+            </g>
+          ))}
+          {L.bulanan.map((b, i) => {
+            const x0 = padL + i * bw + bw * 0.18;
+            const w = bw * 0.3;
+            return (
+              <g>
+                <rect x={x0} y={y(b.masuk)} width={w} height={y(0) - y(b.masuk)} rx="3" class="bar-in"><title>{`${b.b}: masuk ${rupiah(b.masuk)}`}</title></rect>
+                <rect x={x0 + w + 4} y={y(b.salur)} width={w} height={y(0) - y(b.salur)} rx="3" class="bar-out"><title>{`${b.b}: tersalur ${rupiah(b.salur)}`}</title></rect>
+                <text x={x0 + w + 2} y={H - 8} text-anchor="middle" class="tick">{b.b}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <div>
+        <h2 class="h2">Per akad</h2>
+        <p class="muted small" style="margin-top:6px">Masuk bulan ini dan saldo yang belum disalurkan.</p>
+        <table class="table" style="margin-top:16px">
+          <thead><tr><th>Akad</th><th class="r">Masuk</th><th class="r">Saldo</th></tr></thead>
+          <tbody>
+            {akad.map(([k, l]) => <tr><td><strong>{l}</strong></td><td class="r">{rupiah(L.masuk[k])}</td><td class="r">{rupiah(L.saldo[k])}</td></tr>)}
+          </tbody>
+        </table>
+        <p class="xs muted" style="margin-top:10px">Saldo wakaf adalah pokok wakaf yang dikelola, bukan dana siap salur.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2 class="h2">Penyaluran per program</h2>
+      <div class="table-wrap" style="margin-top:16px">
+        <table class="table">
+          <thead><tr><th>Program</th><th class="r">Tersalur</th><th class="r">Penerima</th><th class="hide-mobile">Porsi</th></tr></thead>
+          <tbody>
+            {salur.map((s) => (
+              <tr>
+                <td><a href={`/program/${s.program}`}>{name[s.program]}</a></td>
+                <td class="r">{rupiah(s.n)}</td>
+                <td class="r">{angka(s.penerima)}</td>
+                <td class="hide-mobile" style="width:28%"><div class="mini"><i style={`width:${(s.n / L.tersalur) * 100}%`}></i></div></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot><tr><td><strong>Total</strong></td><td class="r"><strong>{rupiah(L.tersalur)}</strong></td><td class="r"><strong>{angka(penerimaManfaat)}</strong></td><td class="hide-mobile"></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap two">
+      <div>
+        <h2 class="h2">Sinergi Kontribusi</h2>
+        <p class="muted small" style="margin-top:6px">Dari mana dukungan bulan ini berasal.</p>
+        <div class="stack" role="img" aria-label="Komposisi sumber dukungan">
+          {L.sumber.map((s, i) => <i class={`s${i}`} style={`width:${(s.n / totalSumber) * 100}%`} title={s.nama}></i>)}
+        </div>
+        <ul class="src">
+          {L.sumber.map((s, i) => <li><span><i class={`dot s${i}`}></i>{s.nama}</span><span class="num">{rupiah(s.n)} <span class="muted xs">{Math.round((s.n / totalSumber) * 100)}%</span></span></li>)}
+        </ul>
+      </div>
+      <div>
+        <h2 class="h2">Indikator utama</h2>
+        <dl class="kpi">
+          {L.kpi.map((k) => <div><dd class="stat-num">{k.nilai}</dd><dt class="stat-label">{k.label}</dt></div>)}
+        </dl>
+        <div class="dl card card-pad">
+          <p style="font-weight:650">Unduh laporan</p>
+          <p class="muted small">Laporan bulanan {L.periode} dalam format CSV. Laporan keuangan PSAK 109 dan hasil audit tersedia di versi produksi.</p>
+          <button class="btn btn-outline btn-sm" id="csv" type="button" style="margin-top:12px"><Icon name="download-simple" size={16} />Unduh CSV</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script type="application/json" id="ldata" set:html={JSON.stringify({ salur: salur.map((s) => ({ program: name[s.program], n: s.n, penerima: s.penerima })), masuk: L.masuk, periode: L.periode })}></script>
+</Base>
+<style>
+  .big { display: grid; grid-template-columns: 1fr; gap: 20px; margin: 0; }
+  @media (min-width: 560px) { .big { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 900px) { .big { grid-template-columns: repeat(4, 1fr); } }
+  .big div { display: flex; flex-direction: column-reverse; justify-content: start; border-left: 2px solid var(--gold); padding-left: 14px; }
+  .big dd, .kpi dd { margin: 0; }
+  .two { display: grid; gap: 40px; }
+  .two > * { min-width: 0; }
+  @media (min-width: 980px) { .two { grid-template-columns: 1.3fr 1fr; gap: 56px; } }
+  .legend { display: flex; gap: 16px; margin: 14px 0 6px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .lg { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .lg.in, .bar-in { background: var(--green); fill: var(--green); }
+  .lg.out, .bar-out { background: var(--gold); fill: var(--gold); }
+  .chart { width: 100%; height: auto; overflow: visible; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .tick { fill: var(--ink-2); font-size: 11px; font-family: var(--sans); }
+  .mini { height: 6px; background: var(--sunken); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .mini i { display: block; height: 100%; background: var(--green); }
+  tfoot td { border-bottom: 0; border-top: 1px solid var(--line-2); }
+  .stack { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin: 18px 0 14px; gap: 2px; }
+  .s0 { background: var(--green); } .s1 { background: var(--gold); } .s2 { background: #6b9e86; } .s3 { background: #8a6516; } .s4 { background: var(--ink-3); }
+  .src { list-style: none; }
+  .src li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+  .src li span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+  .kpi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin: 18px 0 24px; }
+  .kpi div { display: flex; flex-direction: column-reverse; }
+</style>
+<script>
+  const D = JSON.parse(document.getElementById('ldata').textContent);
+  document.getElementById('csv').addEventListener('click', () => {
+    const rows = [['Bagian', 'Uraian', 'Nominal (Rp)', 'Penerima'], ...Object.entries(D.masuk).map(([k, v]) => ['Masuk', k, v, '']), ...D.salur.map((s) => ['Penyaluran', s.program, s.n, s.penerima])];
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+    a.download = `laporan-ziswaf-uninus-${D.periode.toLowerCase().replace(' ', '-')}.csv`;
+    a.click();
+  });
+</script>

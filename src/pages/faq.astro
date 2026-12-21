@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+const qa = [
+  ['Apa beda zakat, infak, sedekah, dan wakaf?', 'Zakat wajib bagi yang hartanya mencapai nisab dan hanya untuk delapan asnaf. Infak dan sedekah sukarela dengan penggunaan lebih luas. Wakaf adalah aset yang pokoknya dijaga, sementara hasilnya disalurkan untuk kebaikan.'],
+  ['Berapa nisab zakat penghasilan tahun 2026?', 'BAZNAS menetapkan Rp7.640.144 per bulan atau Rp91.681.728 per tahun, setara 85 gram emas 14 karat. Zakatnya 2,5% dari penghasilan bruto.'],
+  ['Apakah dana zakat dan wakaf tercampur?', 'Tidak. Setiap transaksi dicatat sesuai akadnya sejak langkah pertama. Laporan menampilkan masuk, saldo, dan penyaluran per akad secara terpisah.'],
+  ['Apakah ada biaya admin?', 'Kontributor tidak dikenai biaya admin. Hak amil diambil sesuai ketentuan syariah dan dilaporkan terbuka.'],
+  ['Apa itu Bersama UNINUS?', 'Inisiatif kolaborasi sosial dengan target dan tenggat. Lembaga, alumni, atau perorangan bisa mengajukan inisiatif untuk program resmi. Semua dukungan masuk ke rekening lembaga dan diverifikasi amil.'],
+  ['Apakah bukti setor zakat bisa untuk pajak?', 'Bukti setor zakat dari BAZNAS atau lembaga resmi dapat menjadi pengurang penghasilan kena pajak sesuai ketentuan perpajakan. Versi produksi akan menerbitkan rekap tahunan untuk SPT.'],
+  ['Bagaimana jika saya ingin konsultasi zakat?', 'Hubungi amil melalui WhatsApp. Kami melayani konsultasi perhitungan zakat untuk dosen, tendik, alumni, dan masyarakat umum.'],
+];
+---
+<Base title="Tanya jawab">
+  <PageHead title="Tanya jawab" lead="Pertanyaan yang paling sering diajukan kepada amil." crumbs={[{ href: '/', label: 'Beranda' }]} />
+  <section class="section">
+    <div class="wrap" style="max-width:780px">
+      {qa.map(([q, a], i) => <details class="faq" open={i === 0}><summary>{q}</summary><div>{a}</div></details>)}
+      <a href="#" class="btn btn-outline" style="margin-top:28px" aria-disabled="true"><Icon name="whatsapp-logo" size={18} />Konsultasi via WhatsApp (contoh)</a>
+    </div>
+  </section>
+</Base>

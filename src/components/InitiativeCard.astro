@@ -1,0 +1,43 @@
+---
+import Icon from './Icon.astro';
+import Frame from './Frame.astro';
+import { rupiah, persen, sisaHari } from '../lib/format.js';
+interface Props { i: any }
+const { i } = Astro.props;
+const jenisLabel = { lembaga: 'Inisiatif lembaga', alumni: 'Inisiatif alumni', pribadi: 'Inisiatif pribadi', kemitraan: 'Kemitraan Strategis' }[i.jenis];
+const p = persen(i.terkumpul, i.target);
+const hari = sisaHari(i.tenggat);
+---
+<article class="icard card">
+  <a href={`/bersama/${i.slug}`} class="icard-link" aria-label={i.judul}></a>
+  <Frame icon={i.akad === 'wakaf' ? 'chair' : i.akad === 'sedekah' ? 'cloud-rain' : 'users-three'} ratio="16 / 9" />
+  <div class="icard-body">
+    <div class="icard-meta">
+      <span class="tag">{jenisLabel}</span>
+      <span class="tag tag-green"><Icon name="seal-check" />Terverifikasi</span>
+    </div>
+    <h3 class="h3">{i.judul}</h3>
+    <p class="xs muted">oleh {i.inisiator.nama}</p>
+    <div class="icard-prog">
+      <div class="progress"><i style={`width:${p}%`}></i></div>
+      <div class="icard-nums">
+        <span><strong class="num">{rupiah(i.terkumpul)}</strong><span class="muted xs"> dari {rupiah(i.target)}</span></span>
+      </div>
+      <div class="icard-nums xs muted">
+        <span>{i.kontributor.toLocaleString('id-ID')} kontributor</span>
+        <span class={hari <= 14 ? 'soon' : ''}>{hari === 0 ? 'Berakhir hari ini' : `${hari} hari lagi`}</span>
+      </div>
+    </div>
+  </div>
+</article>
+<style>
+  .icard { position: relative; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+  .icard:hover { border-color: var(--line-2); }
+  .icard:hover .h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .icard-link { position: absolute; inset: 0; z-index: 1; }
+  .icard-body { padding: 0 6px 6px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .icard-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .icard-prog { margin-top: auto; display: grid; gap: 8px; padding-top: 6px; }
+  .icard-nums { display: flex; justify-content: space-between; gap: 8px; }
+  .soon { color: var(--warn); font-weight: 600; }
+</style>

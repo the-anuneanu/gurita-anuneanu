@@ -1,0 +1,240 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import InitiativeCard from '../components/InitiativeCard.astro';
+import pilar from '../data/pilar.json';
+import programs from '../data/programs.json';
+import inisiatif from '../data/inisiatif.json';
+import laporan from '../data/laporan.json';
+import cerita from '../data/cerita.json';
+import { rupiah, angka, sisaHari } from '../lib/format.js';
+
+const byslug = Object.fromEntries(programs.map((p) => [p.slug, p]));
+const totalPenerima = laporan.salurProgram.reduce((a, b) => a + b.penerima, 0);
+const top = [...laporan.salurProgram].sort((a, b) => b.n - a.n).slice(0, 5);
+const maxTop = top[0].n;
+const segera = [...inisiatif].filter((i) => sisaHari(i.tenggat) > 0).sort((a, b) => sisaHari(a.tenggat) - sisaHari(b.tenggat)).slice(0, 3);
+const rutin = [
+  { slug: 'one-student-one-coin', n: 2000, per: 'per minggu', siapa: 'Mahasiswa' },
+  { slug: 'jumat-berkah', n: 10000, per: 'setiap Jumat', siapa: 'Semua' },
+  { slug: 'wakaf-mahasiswa', n: 10000, per: 'per bulan', siapa: 'Mahasiswa' },
+  { slug: 'alumni-giving', n: 50000, per: 'per bulan, mulai', siapa: 'Alumni' },
+  { slug: 'wakaf-100k-dosen', n: 100000, per: 'per bulan', siapa: 'Dosen' },
+];
+const c = cerita[0];
+const hrefPilar = { zakat: '/zakat', infak: '/infak', sedekah: '/sedekah', wakaf: '/wakaf', bersama: '/bersama' };
+---
+<Base>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Laporan {laporan.periode} · data contoh</p>
+        <h1 class="hero-title serif">
+          <span class="hero-num num">{rupiah(laporan.tersalur)}</span> dukungan filantropi tersalur bulan lalu, menjangkau {angka(totalPenerima)} penerima manfaat.
+        </h1>
+        <p class="lead">Zakat, infak, sedekah, dan wakaf sivitas akademika UNINUS dihimpun untuk beasiswa, pemberdayaan, dan dana abadi pendidikan. Setiap rupiah dicatat per akad dan dilaporkan terbuka.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="/bayar?akad=zakat">Tunaikan Zakat <Icon name="arrow-right" size={18} /></a>
+          <a class="btn btn-outline" href="/kalkulator"><Icon name="calculator" size={18} /> Hitung zakat saya</a>
+        </div>
+        <dl class="hero-stats">
+          <div><dt class="stat-label">Mustahik terdaftar</dt><dd class="stat-num">{laporan.penerima}</dd></div>
+          <div><dt class="stat-label">Mahasiswa penerima beasiswa</dt><dd class="stat-num">{laporan.beasiswa}</dd></div>
+          <div><dt class="stat-label">UMKM binaan</dt><dd class="stat-num">{laporan.umkm}</dd></div>
+        </dl>
+      </div>
+
+      <aside class="flow card" aria-labelledby="flow-title">
+        <div class="flow-head">
+          <h2 id="flow-title" class="h3">Ke mana dukungan mengalir</h2>
+          <span class="xs muted">{laporan.periode}</span>
+        </div>
+        <ol class="flow-list">
+          {top.map((t) => (
+            <li>
+              <div class="flow-row">
+                <a href={`/program/${t.program}`}>{byslug[t.program].nama}</a>
+                <span class="num small">{rupiah(t.n)}</span>
+              </div>
+              <div class="flow-bar"><i style={`width:${(t.n / maxTop) * 100}%`}></i></div>
+              <p class="xs muted">{angka(t.penerima)} penerima</p>
+            </li>
+          ))}
+        </ol>
+        <a href="/laporan" class="link-more">Lihat laporan lengkap <Icon name="arrow-right" size={16} /></a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Lima pintu kebaikan</p>
+          <h2 class="h2" style="margin-top:8px">Pilih cara Anda berpartisipasi</h2>
+        </div>
+      </div>
+      <ol class="doors">
+        {pilar.map((p, idx) => (
+          <li>
+            <a href={hrefPilar[p.id]} class="door">
+              <span class="door-n num">0{idx + 1}</span>
+              <span class={`door-ico ${p.id}`}><Icon name={p.icon} size={24} /></span>
+              <span class="door-text">
+                <span class="door-name serif">{p.nama}</span>
+                <span class="door-line muted">{p.kalimat}</span>
+              </span>
+              <span class="tag door-tag hide-mobile">{p.fokus}</span>
+              <Icon name="arrow-right" size={20} class="door-arrow" />
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Bersama UNINUS</p>
+          <h2 class="h2" style="margin-top:8px">Inisiatif yang mendekati tenggat</h2>
+        </div>
+        <a href="/bersama" class="link-more hide-mobile">Semua inisiatif <Icon name="arrow-right" size={16} /></a>
+      </div>
+      <div class="scroller">
+        {segera.map((i) => <InitiativeCard i={i} />)}
+      </div>
+      <a href="/bersama" class="link-more hide-desktop" style="margin-top:16px">Semua inisiatif <Icon name="arrow-right" size={16} /></a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap berkelanjutan">
+      <div>
+        <p class="eyebrow">Gerakan Berbagi Berkelanjutan</p>
+        <h2 class="h2" style="margin-top:8px">Kebaikan kecil yang rutin, dampak yang tidak putus.</h2>
+        <p class="lead" style="margin-top:12px">5.000 mahasiswa × Rp2.000 × 40 minggu kuliah = Rp400 juta per tahun untuk beasiswa silang antarmahasiswa. Pilih komitmen yang sesuai, berhenti kapan saja dari Kebaikanku.</p>
+      </div>
+      <ul class="rutin card">
+        {rutin.map((r) => (
+          <li>
+            <div>
+              <p class="rutin-name">{byslug[r.slug].nama}</p>
+              <p class="xs muted">{r.siapa}</p>
+            </div>
+            <p class="rutin-n"><strong class="num">{rupiah(r.n)}</strong><span class="xs muted"> {r.per}</span></p>
+            <a class="btn btn-outline btn-sm" href={`/bayar?program=${r.slug}&nominal=${r.n}&rutin=1`} aria-label={`Mulai ${byslug[r.slug].nama}`}>Mulai</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section story-sec">
+    <div class="wrap">
+      <p class="eyebrow">Cerita dampak</p>
+      <h2 class="h2 story-title">{c.judul}</h2>
+      <div class="story-grid">
+        <div><p class="story-step">Masalah</p><p>{c.masalah}</p></div>
+        <div><p class="story-step">Solusi</p><p>{c.solusi}</p></div>
+        <div><p class="story-step">Dampak</p><p>{c.dampak}</p></div>
+        <div class="story-cta">
+          <p class="story-step">Ajakan</p>
+          <p>Jadilah bagian dari rantai manfaat berikutnya melalui {byslug[c.program].nama}.</p>
+          <a class="btn btn-primary btn-sm" href={`/program/${c.program}`} style="margin-top:14px">Lihat program</a>
+        </div>
+      </div>
+      <p class="xs muted" style="margin-top:20px">{c.catatan} <a href="/cerita">Cerita lainnya</a></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap grid grid-2">
+      <a href="/kalkulator" class="tool card card-pad">
+        <Icon name="calculator" size={28} />
+        <h3 class="h3">Kalkulator zakat</h3>
+        <p class="muted small">Penghasilan, mal, emas, perdagangan, fitrah, dan fidyah. Nisab penghasilan 2026 mengikuti ketetapan BAZNAS: Rp7.640.144 per bulan.</p>
+        <span class="link-more">Hitung sekarang <Icon name="arrow-right" size={16} /></span>
+      </a>
+      <a href="/zakat/payroll" class="tool card card-pad">
+        <Icon name="briefcase" size={28} />
+        <h3 class="h3">Zakat Payroll untuk dosen dan tendik</h3>
+        <p class="muted small">"Satu Klik, Tunaikan Zakat": setujui sekali, zakat penghasilan dipotong otomatis setiap bulan lengkap dengan bukti setor.</p>
+        <span class="link-more">Lihat alurnya <Icon name="arrow-right" size={16} /></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="mitra-band">
+    <div class="wrap mitra-inner">
+      <div>
+        <p class="eyebrow" style="color:inherit;opacity:.75">Kemitraan Strategis</p>
+        <h2 class="h2" style="margin-top:8px">Bangun dampak bersama melalui Skema Pendanaan Bersama.</h2>
+        <p style="margin-top:10px;opacity:.85;max-width:56ch">Untuk korporasi, BUMN/BUMD, dan lembaga yang ingin menyalurkan CSR ke beasiswa dan pemberdayaan UMKM yang terukur.</p>
+      </div>
+      <a href="/kemitraan" class="btn btn-gold">Jadi Mitra Strategis <Icon name="arrow-right" size={18} /></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding: 36px 0 48px; border-bottom: 1px solid var(--line); }
+  .hero-grid { display: grid; gap: 32px; }
+  @media (min-width: 980px) { .hero { padding: 72px 0; } .hero-grid { grid-template-columns: 1.35fr 1fr; gap: 56px; align-items: start; } }
+  .hero-title { font-size: clamp(1.85rem, 4.4vw, 3rem); font-weight: 500; line-height: 1.15; letter-spacing: -0.015em; margin: 14px 0 18px; }
+  .hero-num { font-weight: 700; color: var(--green-text); white-space: nowrap; }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 32px 0 0; padding-top: 24px; border-top: 1px solid var(--line); }
+  .hero-stats div { display: flex; flex-direction: column-reverse; justify-content: start; }
+  .hero-stats dd { margin: 0; }
+
+  .flow { padding: 22px; }
+  .flow-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .flow-list { list-style: none; display: grid; gap: 14px; margin-bottom: 18px; }
+  .flow-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.9rem; }
+  .flow-row a { font-weight: 600; text-decoration: none; }
+  .flow-row a:hover { text-decoration: underline; }
+  .flow-bar { height: 6px; background: var(--sunken); border-radius: 999px; margin: 6px 0 4px; overflow: hidden; }
+  .flow-bar i { display: block; height: 100%; background: var(--green); border-radius: 999px; animation: fill .9s cubic-bezier(.2,.7,.2,1) both; transform-origin: left; }
+
+  .doors { list-style: none; border-top: 1px solid var(--line); }
+  .door { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 16px; padding: 18px 4px; border-bottom: 1px solid var(--line); text-decoration: none; transition: background-color .15s; }
+  @media (min-width: 900px) { .door { grid-template-columns: 40px 48px 1fr auto auto; gap: 24px; padding: 22px 8px; } }
+  .door:hover { background: var(--surface); }
+  .door:hover .door-arrow { transform: translateX(4px); color: var(--ink); }
+  .door-n { font-size: 0.8rem; color: var(--ink-3); font-weight: 600; }
+  .door-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--sunken); color: var(--ink-2); }
+  .door-ico.zakat { background: var(--green-tint); color: var(--green-text); }
+  .door-ico.wakaf { background: var(--gold-tint); color: var(--gold-text); }
+  .door-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .door-name { font-size: 1.3rem; font-weight: 600; }
+  .door-line { font-size: 0.9rem; }
+  .door-arrow { color: var(--ink-3); transition: transform .15s; }
+  @media (max-width: 899px) { .door-n { display: none; } .door { grid-template-columns: auto 1fr auto; } }
+
+  .berkelanjutan { display: grid; gap: 28px; }
+  @media (min-width: 980px) { .berkelanjutan { grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; } }
+  .rutin { list-style: none; padding: 6px 18px; }
+  .rutin li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .rutin li:last-child { border-bottom: 0; }
+  .rutin-name { font-weight: 650; }
+  .rutin-n { text-align: right; line-height: 1.3; }
+  .rutin-n span { display: block; }
+
+  .story-sec { background: var(--surface); }
+  .story-title { margin: 10px 0 28px; max-width: 26ch; font-weight: 500; }
+  .story-grid { display: grid; gap: 24px; }
+  @media (min-width: 900px) { .story-grid { grid-template-columns: repeat(4, 1fr); gap: 0; } .story-grid > div { padding: 0 24px; border-left: 1px solid var(--line); } .story-grid > div:first-child { padding-left: 0; border-left: 0; } }
+  .story-step { font-size: 0.75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-text); margin-bottom: 8px; }
+  .story-cta { }
+
+  .tool { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; transition: border-color .15s; }
+  .tool:hover { border-color: var(--line-2); }
+  .tool > svg { color: var(--green-text); }
+
+  .mitra-band { background: #0f3d29; color: #f1efe7; padding: 48px 0; margin-top: 0; }
+  :root[data-theme='dark'] .mitra-band { background: #12261d; }
+  .mitra-inner { display: grid; gap: 24px; align-items: center; }
+  @media (min-width: 900px) { .mitra-inner { grid-template-columns: 1fr auto; } }
+</style>

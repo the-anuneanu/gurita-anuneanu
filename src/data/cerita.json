@@ -1,0 +1,14 @@
+[
+  {"slug":"ahmad","judul":"Ahmad hampir berhenti kuliah. Hari ini ia menyelesaikan semester terakhirnya.","program":"smart-scholarship",
+   "masalah":"Ayah Ahmad, buruh tani di Garut, sakit di semester lima. Tunggakan UKT menumpuk dan Ahmad mulai bekerja paruh waktu sampai larut malam.",
+   "solusi":"Zakat Rp3 juta per semester melunasi UKT-nya, ditambah mentoring akademik dari dosen pembimbing.",
+   "dampak":"Ahmad lulus tepat waktu dan kini mengajar di madrasah di kampungnya, mendidik 120 anak.","catatan":"Nama disamarkan. Cerita contoh untuk prototipe."},
+  {"slug":"bu-yati","judul":"Warung Bu Yati kini punya pelanggan daring.","program":"mustahikpreneur",
+   "masalah":"Warung nasi Bu Yati di dekat kampus sepi sejak perkuliahan daring, sementara ia menanggung tiga anak.",
+   "solusi":"Modal Rp5 juta, pelatihan foto produk, dan pendampingan mahasiswa Fakultas Ekonomi untuk berjualan lewat aplikasi pesan-antar.",
+   "dampak":"Omzetnya naik 40% dalam empat bulan, dan Bu Yati menargetkan berzakat tahun depan.","catatan":"Nama disamarkan. Cerita contoh untuk prototipe."},
+  {"slug":"desa-binaan","judul":"Satu desa, 32 mahasiswa KKN, dan 4 kelompok usaha baru.","program":"zakat-village",
+   "masalah":"Desa binaan di Kabupaten Bandung memiliki angka putus sekolah dan pengangguran pemuda yang tinggi.",
+   "solusi":"Zakat Village menggabungkan beasiswa, pelatihan usaha, dan pemeriksaan kesehatan dengan program KKN tematik.",
+   "dampak":"Empat kelompok usaha pemuda berdiri dan 12 anak kembali bersekolah.","catatan":"Cerita contoh untuk prototipe."}
+]

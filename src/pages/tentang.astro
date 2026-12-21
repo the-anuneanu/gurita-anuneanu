@@ -1,0 +1,88 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+const misi = ['Mewujudkan tata kelola ZISWAF yang transparan, profesional, dan akuntabel.', 'Mengoptimalkan penghimpunan zakat, infak, sedekah, dan wakaf.', 'Membangun budaya filantropi di lingkungan sivitas akademika.', 'Menyelenggarakan pendistribusian zakat secara tepat sasaran.', 'Mengembangkan program pemberdayaan mustahik.', 'Membangun dana abadi pendidikan berbasis wakaf.', 'Mengembangkan digitalisasi ZISWAF.', 'Menjadikan ZISWAF bagian dari Tridharma Perguruan Tinggi.', 'Mengembangkan riset dan inovasi ZISWAF.'];
+const bidang = ['Penghimpunan', 'Pendistribusian', 'Pendayagunaan', 'Fundraising', 'Digital', 'Data & Mustahik', 'Program', 'Kemitraan', 'Publikasi', 'Audit dan kepatuhan'];
+const tahap = [
+  ['Tahap I', 'UPZ UNINUS', 'Pintu masuk. Kanal resmi penghimpunan zakat kampus, bermitra dengan BAZNAS.', true],
+  ['Tahap II', 'UNINUS ZISWAF Center', 'Ekosistem. Zakat, infak, sedekah, wakaf, CSR, dana sosial, dan alumni giving terintegrasi; wakaf melalui nazhir resmi.', false],
+  ['Tahap III', 'Kajian LAZ', 'Opsi pengembangan kelembagaan bila organisasi, SDM amil, dan tata kelola sudah matang.', false],
+];
+const siklus = ['Perencanaan', 'Penghimpunan', 'Pengumpulan', 'Verifikasi', 'Penyaluran', 'Pemberdayaan', 'Monitoring', 'Pelaporan', 'Pengukuran dampak'];
+---
+<Base title="Tentang lembaga" nav="tentang">
+  <PageHead eyebrow="Dari Kampus untuk Umat, dari ZISWAF untuk Peradaban" title="Tentang UNINUS ZISWAF Center" lead="Unit Pengumpul Zakat Universitas Islam Nusantara yang dikembangkan menjadi pusat ekosistem zakat, infak, sedekah, dan wakaf untuk pendidikan, pemberdayaan, dan kemaslahatan umat." crumbs={[{ href: '/', label: 'Beranda' }]} />
+  <section class="section">
+    <div class="wrap vm">
+      <div>
+        <p class="eyebrow">Visi</p>
+        <p class="visi serif">Menjadi pusat pengelolaan ZISWAF perguruan tinggi yang amanah, profesional, inovatif, dan berdampak dalam mewujudkan kemandirian pendidikan serta pemberdayaan umat.</p>
+        <p class="eyebrow" style="margin-top:28px">Prinsip</p>
+        <p class="prinsip">Amanah · Profesional · Transparan · Produktif · Berdampak</p>
+      </div>
+      <div>
+        <p class="eyebrow">Misi</p>
+        <ol class="misi">{misi.map((m) => <li>{m}</li>)}</ol>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2 class="h2">Tahapan kelembagaan</h2>
+      <ol class="tahap">
+        {tahap.map(([t, n, d, now]) => <li class={now ? 'now' : ''}><span class="eyebrow">{t}{now ? ' · sekarang' : ''}</span><strong class="serif">{n}</strong><span class="muted small">{d}</span></li>)}
+      </ol>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap grid grid-2" style="gap:48px">
+      <div>
+        <h2 class="h2">Struktur UPZ</h2>
+        <dl class="struk">
+          <div><dt>Pembina dan penanggung jawab</dt><dd>Ketua Yayasan, Rektor</dd></div>
+          <div><dt>Pengarah</dt><dd>Wakil Ketua Yayasan, Wakil Rektor</dd></div>
+          <div><dt>Pengurus harian</dt><dd>Ketua UPZ, Sekretaris, Bendahara</dd></div>
+        </dl>
+        <p class="label" style="margin-top:20px">Bidang</p>
+        <div class="chips" style="margin-top:10px">{bidang.map((b) => <span class="tag">{b}</span>)}</div>
+        <p class="xs muted" style="margin-top:10px">Kebutuhan SDM disesuaikan secara bertahap.</p>
+      </div>
+      <div>
+        <h2 class="h2">Siklus pengelolaan</h2>
+        <ol class="siklus">{siklus.map((s) => <li>{s}</li>)}</ol>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2 class="h2">Legalitas dan mitra</h2>
+      <div class="grid grid-3" style="margin-top:20px">
+        <div class="card card-pad"><Icon name="file-text" size={24} /><p style="font-weight:650;margin-top:8px">SK pembentukan UPZ</p><p class="muted small">Dalam proses pengajuan ke BAZNAS. Dokumen akan ditampilkan di sini.</p></div>
+        <div class="card card-pad"><Icon name="handshake" size={24} /><p style="font-weight:650;margin-top:8px">BAZNAS RI, Jawa Barat, Kota Bandung</p><p class="muted small">Pembinaan UPZ, pelatihan amil, dan sinergi program.</p></div>
+        <div class="card card-pad"><Icon name="bank" size={24} /><p style="font-weight:650;margin-top:8px">BWI dan LKS-PWU</p><p class="muted small">Literasi, pembinaan nazhir, dan pengelolaan wakaf uang.</p></div>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .vm { display: grid; gap: 40px; }
+  @media (min-width: 900px) { .vm { grid-template-columns: 1fr 1fr; gap: 64px; } }
+  .visi { font-size: clamp(1.35rem, 2.6vw, 1.8rem); line-height: 1.35; margin-top: 10px; }
+  .prinsip { font-weight: 650; margin-top: 8px; color: var(--gold-text); }
+  .misi { margin-top: 10px; padding-left: 22px; display: grid; gap: 10px; color: var(--ink-2); }
+  .misi li::marker { color: var(--gold-text); font-weight: 700; }
+  .tahap { list-style: none; display: grid; gap: 12px; margin-top: 20px; }
+  @media (min-width: 900px) { .tahap { grid-template-columns: repeat(3, 1fr); } }
+  .tahap li { display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+  .tahap li strong { font-size: 1.3rem; }
+  .tahap li.now { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+  .struk { margin: 16px 0 0; }
+  .struk div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .struk dt { font-size: 0.8rem; color: var(--ink-2); }
+  .struk dd { margin: 2px 0 0; font-weight: 650; }
+  .siklus { margin-top: 16px; list-style: none; counter-reset: c; display: grid; gap: 0; }
+  .siklus li { counter-increment: c; padding: 10px 0 10px 40px; position: relative; border-bottom: 1px solid var(--line); }
+  .siklus li::before { content: counter(c); position: absolute; left: 0; top: 10px; font-weight: 700; color: var(--green-text); font-variant-numeric: tabular-nums; }
+  .section :global(.card svg) { color: var(--green-text); }
+</style>

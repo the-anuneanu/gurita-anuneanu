@@ -1,0 +1,59 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import ProgramCard from '../../components/ProgramCard.astro';
+import Icon from '../../components/Icon.astro';
+import programs from '../../data/programs.json';
+import pilarData from '../../data/pilar.json';
+const tabs = pilarData.filter((p) => p.id !== 'bersama');
+---
+<Base title="Semua program" nav="program">
+  <PageHead title="Semua program" lead="Pilih program sesuai akad. Setiap program menjelaskan masalahnya, apa yang dilakukan, dan satuan kebaikannya." crumbs={[{ href: '/', label: 'Beranda' }]} />
+  <section class="section">
+    <div class="wrap">
+      <div class="filter-row">
+        <div class="seg" role="tablist" aria-label="Saring menurut akad">
+          <button role="tab" aria-selected="true" data-f="semua">Semua</button>
+          {tabs.map((t) => <button role="tab" aria-selected="false" data-f={t.id}>{t.nama}</button>)}
+        </div>
+        <label class="search">
+          <Icon name="magnifying-glass" size={18} />
+          <input class="input" type="search" placeholder="Cari program" id="q" aria-label="Cari program" />
+        </label>
+      </div>
+      <div class="grid grid-3" id="list" style="margin-top:24px">
+        {programs.map((p) => <div data-pilar={p.pilar} data-name={(p.nama + ' ' + p.ringkas).toLowerCase()} style="display:contents"><ProgramCard p={p} /></div>)}
+      </div>
+      <p id="empty" class="muted" hidden style="margin-top:24px">Tidak ada program yang cocok. Coba kata lain.</p>
+      <a href="/bersama" class="note green" style="margin-top:32px;text-decoration:none"><Icon name="users-three" />Mencari inisiatif dengan target dan tenggat? Lihat Bersama UNINUS.</a>
+    </div>
+  </section>
+</Base>
+<style>
+  .filter-row { display: grid; gap: 12px; }
+  @media (min-width: 900px) { .filter-row { grid-template-columns: auto 280px; justify-content: space-between; } }
+  .seg { overflow-x: auto; flex-wrap: nowrap; }
+  .search { position: relative; display: block; }
+  .search :global(svg) { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
+  .search .input { padding-left: 42px; }
+</style>
+<script>
+  const tabs = document.querySelectorAll('[data-f]');
+  const items = document.querySelectorAll('#list > [data-pilar]');
+  const q = document.getElementById('q');
+  let f = new URLSearchParams(location.search).get('akad') || 'semua';
+  function apply() {
+    const s = q.value.trim().toLowerCase();
+    let n = 0;
+    items.forEach((el) => {
+      const ok = (f === 'semua' || el.dataset.pilar === f) && (!s || el.dataset.name.includes(s));
+      el.style.display = ok ? 'contents' : 'none';
+      if (ok) n++;
+    });
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.f === f)));
+    document.getElementById('empty').hidden = n > 0;
+  }
+  tabs.forEach((t) => t.addEventListener('click', () => { f = t.dataset.f; apply(); }));
+  q.addEventListener('input', apply);
+  apply();
+</script>

@@ -1,0 +1,119 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import Frame from '../../components/Frame.astro';
+import inisiatif from '../../data/inisiatif.json';
+import programs from '../../data/programs.json';
+import { rupiah, persen, sisaHari, tanggal } from '../../lib/format.js';
+
+export function getStaticPaths() {
+  return inisiatif.map((i) => ({ params: { slug: i.slug }, props: { i } }));
+}
+const { i } = Astro.props;
+const prog = programs.find((p) => p.slug === i.program);
+const pct = persen(i.terkumpul, i.target);
+const hari = sisaHari(i.tenggat);
+const akadLabel = { zakat: 'Zakat', infak: 'Infak', sedekah: 'Sedekah', wakaf: 'Wakaf' }[i.akad];
+const jenisLabel = { lembaga: 'Inisiatif lembaga', alumni: 'Inisiatif alumni', pribadi: 'Inisiatif pribadi', kemitraan: 'Kemitraan Strategis' }[i.jenis];
+const terdanai = i.unit ? Math.floor(i.terkumpul / i.unit.harga) : 0;
+const contoh = ['Hamba Allah', 'Dewi A.', 'Keluarga Pak Ujang', 'Hamba Allah', 'Alumni PAI 2014', 'R. Hidayat', 'Hamba Allah', 'Nurul F.'];
+const nominal = [500000, 250000, 1000000, 100000, 450000, 2000000, 50000, 300000];
+---
+<Base title={i.judul} description={i.ringkas}>
+  <article class="wrap ins">
+    <div class="ins-main">
+      <nav class="small muted crumbs"><a href="/">Beranda</a> / <a href="/bersama">Bersama UNINUS</a></nav>
+      <div class="tags">
+        <span class="tag">{jenisLabel}</span>
+        <span class="tag tag-green"><Icon name="seal-check" />Terverifikasi amil</span>
+        <span class="tag">Akad {akadLabel.toLowerCase()}</span>
+        {i.matching && <span class="tag tag-gold">Skema Pendanaan Bersama</span>}
+      </div>
+      <h1 class="h1 title">{i.judul}</h1>
+      <div class="by">
+        <span class="avatar" aria-hidden="true">{i.inisiator.nama.charAt(0)}</span>
+        <div><p class="small" style="font-weight:650">{i.inisiator.nama}</p><p class="xs muted">{i.inisiator.peran} · inisiator</p></div>
+      </div>
+      <Frame icon={i.akad === 'wakaf' ? 'chair' : 'users-three'} ratio="16 / 9" />
+
+      <section class="block">
+        <h2 class="h3">Cerita</h2>
+        <div class="story">{i.cerita.map((c) => <p>{c}</p>)}</div>
+        {prog && <p class="small muted" style="margin-top:12px">Disalurkan melalui program <a href={`/program/${prog.slug}`}>{prog.nama}</a>.</p>}
+      </section>
+
+      {i.unit && (
+        <section class="block">
+          <h2 class="h3">Progres per unit</h2>
+          <p class="muted small" style="margin-top:4px">{terdanai} dari {i.unit.jumlah} {i.unit.nama} sudah terdanai. Satu {i.unit.nama} = {rupiah(i.unit.harga)}.</p>
+          <div class="units" aria-hidden="true">
+            {Array.from({ length: i.unit.jumlah }, (_, k) => <span class={k < terdanai ? 'on' : ''}></span>)}
+          </div>
+        </section>
+      )}
+
+      <section class="block">
+        <h2 class="h3">Kabar terbaru</h2>
+        <ol class="kabar">
+          {i.kabar.map((k) => <li><span class="xs muted">{tanggal(k.t)}</span><p>{k.isi}</p></li>)}
+        </ol>
+      </section>
+
+      <section class="block">
+        <h2 class="h3">Kontributor terbaru</h2>
+        <ul class="donors">
+          {contoh.slice(0, 6).map((n, k) => <li><span>{n}</span><span class="num small muted">{rupiah(nominal[k])}</span></li>)}
+        </ul>
+        <p class="xs muted">Nama contoh. Kontributor bisa memilih tampil sebagai Hamba Allah.</p>
+      </section>
+    </div>
+
+    <aside class="ins-side">
+      <div class="card card-pad side" id="ikut">
+        <p class="stat-num">{rupiah(i.terkumpul)}</p>
+        <p class="stat-label">terhimpun dari target {rupiah(i.target)}</p>
+        <div class="progress" style="margin:14px 0 10px"><i style={`width:${pct}%`}></i></div>
+        <div class="side-row small">
+          <span><strong>{pct}%</strong> <span class="muted">tercapai</span></span>
+          <span><strong>{i.kontributor.toLocaleString('id-ID')}</strong> <span class="muted">kontributor</span></span>
+          <span class={hari <= 14 ? 'soon' : ''}><strong>{hari}</strong> <span class="muted">hari lagi</span></span>
+        </div>
+        <a class="btn btn-primary btn-block" href={`/bayar?inisiatif=${i.slug}`} style="margin-top:18px">Ikut Berpartisipasi</a>
+        <button class="btn btn-outline btn-block" style="margin-top:8px" id="share" type="button"><Icon name="share-network" size={18} />Ajak teman</button>
+        <p class="xs muted" style="margin-top:12px">Berakhir {tanggal(i.tenggat)}. Dukungan masuk ke rekening resmi UNINUS ZISWAF Center, bukan ke inisiator.</p>
+      </div>
+    </aside>
+  </article>
+  <div class="sticky-cta hide-desktop"><a href={`/bayar?inisiatif=${i.slug}`} class="btn btn-primary btn-block">Ikut Berpartisipasi</a></div>
+</Base>
+<style>
+  .ins { display: grid; gap: 32px; padding-top: 28px; }
+  .ins > * { min-width: 0; }
+  @media (min-width: 980px) { .ins { grid-template-columns: 1fr 360px; gap: 56px; padding-top: 48px; } }
+  .crumbs a { text-decoration: none; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 12px; }
+  .title { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+  .by { display: flex; gap: 12px; align-items: center; margin: 18px 0 24px; }
+  .avatar { width: 40px; height: 40px; border-radius: 999px; background: var(--gold-tint); color: var(--gold-text); display: grid; place-items: center; font-weight: 700; font-family: var(--serif); }
+  .block { padding: 28px 0; border-bottom: 1px solid var(--line); }
+  .story { display: grid; gap: 14px; margin-top: 12px; font-size: 1.05rem; max-width: 62ch; }
+  .units { display: grid; grid-template-columns: repeat(auto-fill, minmax(14px, 1fr)); gap: 4px; margin-top: 14px; max-width: 520px; }
+  .units span { aspect-ratio: 1; border-radius: 3px; background: var(--sunken); border: 1px solid var(--line); }
+  .units span.on { background: var(--gold); border-color: var(--gold); }
+  .kabar { list-style: none; margin-top: 12px; border-left: 2px solid var(--line-2); padding-left: 18px; display: grid; gap: 16px; }
+  .kabar li { position: relative; }
+  .kabar li::before { content: ''; position: absolute; left: -24px; top: 6px; width: 10px; height: 10px; border-radius: 999px; background: var(--green); box-shadow: 0 0 0 3px var(--paper); }
+  .donors { list-style: none; margin: 12px 0 8px; }
+  .donors li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--line-2); }
+  @media (min-width: 980px) { .side { position: sticky; top: 112px; } }
+  .side-row { display: flex; justify-content: space-between; gap: 8px; }
+  .soon strong { color: var(--warn); }
+  .sticky-cta { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding: 10px 16px; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); z-index: 40; }
+</style>
+<script>
+  import { toast } from '../../scripts/shell.js';
+  document.getElementById('share').addEventListener('click', async () => {
+    const data = { title: document.title, text: 'Mari berpartisipasi bersama UNINUS:', url: location.href };
+    if (navigator.share) { try { await navigator.share(data); } catch {} } else { navigator.clipboard?.writeText(location.href); toast('Tautan inisiatif disalin'); }
+  });
+</script>

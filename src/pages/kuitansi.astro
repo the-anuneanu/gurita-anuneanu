@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+---
+<Base title="Kuitansi" nav="tunaikan">
+  <div class="wrap kw">
+    <div id="missing" hidden class="card card-pad" style="text-align:center">
+      <h1 class="h2">Kuitansi tidak ditemukan</h1>
+      <p class="muted" style="margin-top:8px">Kuitansi prototipe tersimpan di browser yang dipakai saat membayar.</p>
+      <a class="btn btn-primary" href="/kebaikanku" style="margin-top:16px">Buka Kebaikanku</a>
+    </div>
+
+    <div id="ok" hidden>
+      <div class="kw-head no-print">
+        <span class="ok-ico"><Icon name="check" size={28} /></span>
+        <h1 class="h2" id="k-title">Jazakumullah khairan</h1>
+        <p class="muted" id="k-sub">Kontribusi Anda sudah kami terima.</p>
+      </div>
+
+      <article class="receipt card" id="receipt">
+        <header class="r-head">
+          <div class="wordmark static"><span class="wm-top">UNINUS</span><span class="wm-bottom serif">ZISWAF Center</span></div>
+          <span class="tag tag-green"><Icon name="seal-check" />Berhasil</span>
+        </header>
+        <p class="eyebrow" style="margin-top:20px" id="k-doc">Kuitansi digital</p>
+        <p class="r-amount serif num" id="k-amount"></p>
+        <dl class="r-list" id="k-list"></dl>
+        <div class="r-doa">
+          <p class="arab">آجَرَكَ اللهُ فِيْمَا أَعْطَيْتَ، وَبَارَكَ لَكَ فِيْمَا أَبْقَيْتَ، وَجَعَلَهُ لَكَ طَهُوْرًا</p>
+          <p class="small muted">"Semoga Allah memberi pahala atas apa yang engkau berikan, memberkahi apa yang masih ada padamu, dan menjadikannya penyuci bagimu."</p>
+        </div>
+        <p class="xs muted" style="margin-top:16px">Dokumen prototipe, bukan bukti setor resmi. Pada versi produksi, bukti setor zakat diterbitkan sesuai ketentuan BAZNAS dan dapat dilampirkan pada SPT tahunan.</p>
+      </article>
+
+      <div class="kw-actions no-print">
+        <button class="btn btn-outline" id="print"><Icon name="download-simple" size={18} />Unduh</button>
+        <button class="btn btn-outline" id="share"><Icon name="share-network" size={18} />Bagikan ajakan</button>
+        <a class="btn btn-outline" id="cert" hidden href="#"><Icon name="certificate" size={18} />Sertifikat wakaf</a>
+      </div>
+
+      <div class="next card card-pad no-print" id="rutin-offer">
+        <div>
+          <p style="font-weight:650">Jadikan kebaikan ini rutin?</p>
+          <p class="muted small">Ikut Gerakan Berbagi Berkelanjutan. Kami ingatkan setiap periode, berhenti kapan saja.</p>
+        </div>
+        <a class="btn btn-primary btn-sm" id="rutin-link" href="#">Jadikan rutin</a>
+      </div>
+
+      <div class="next card card-pad no-print">
+        <div>
+          <p style="font-weight:650">Tersimpan di Kebaikanku</p>
+          <p class="muted small">Riwayat, kuitansi, dan sertifikat Anda ada di satu tempat.</p>
+        </div>
+        <a class="btn btn-outline btn-sm" href="/kebaikanku">Buka</a>
+      </div>
+    </div>
+
+    <article class="cert" id="certificate" hidden>
+      <p class="eyebrow">Sertifikat wakaf · prototipe</p>
+      <h2 class="serif cert-title">Sertifikat Wakaf Uang</h2>
+      <p class="muted">Dengan ini dicatat bahwa</p>
+      <p class="serif cert-name" id="c-name"></p>
+      <p class="muted">telah mewakafkan</p>
+      <p class="serif cert-amt num" id="c-amt"></p>
+      <p class="muted" id="c-prog"></p>
+      <p class="xs muted" style="margin-top:24px" id="c-meta"></p>
+      <p class="xs muted">Nazhir: UNINUS ZISWAF Center (contoh) · LKS-PWU: Bank Syariah (contoh)</p>
+    </article>
+  </div>
+</Base>
+
+<style>
+  .kw { max-width: 600px; padding-top: 36px; padding-bottom: 24px; }
+  .kw-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 24px; }
+  .ok-ico { width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center; background: var(--green-tint); color: var(--green-text); }
+  .receipt { padding: 24px; position: relative; }
+  .receipt::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 10px; background: radial-gradient(circle at 8px -2px, var(--paper) 7px, transparent 7.5px) repeat-x; background-size: 16px 10px; }
+  .r-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px dashed var(--line-2); }
+  .r-amount { font-size: 2.4rem; font-weight: 600; margin: 6px 0 16px; }
+  .r-list { display: grid; gap: 10px; margin: 0; font-size: 0.92rem; }
+  .r-list :global(div) { display: grid; grid-template-columns: 120px 1fr; gap: 12px; }
+  .r-list :global(dt) { color: var(--ink-2); }
+  .r-list :global(dd) { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .r-doa { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--line-2); text-align: center; }
+  .kw-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 24px 0; }
+  .next { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .cert { margin-top: 32px; padding: 40px 28px; text-align: center; border: 1px solid var(--gold); outline: 6px double color-mix(in srgb, var(--gold) 40%, transparent); outline-offset: -14px; border-radius: 4px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+  .cert-title { font-size: 1.8rem; font-weight: 600; margin: 6px 0 14px; }
+  .cert-name { font-size: 1.6rem; font-weight: 600; }
+  .cert-amt { font-size: 1.4rem; font-weight: 600; color: var(--gold-text); }
+</style>
+
+<script>
+  import { getTx, rupiah, jam } from '../scripts/store.js';
+  import { toast } from '../scripts/shell.js';
+  const id = new URLSearchParams(location.search).get('id');
+  const t = id && getTx(id);
+  const $ = (x) => document.getElementById(x);
+  const AK = { zakat: 'Zakat', infak: 'Infak', sedekah: 'Sedekah', wakaf: 'Wakaf' };
+  const JN = { penghasilan: 'Penghasilan', mal: 'Mal', emas: 'Emas dan perak', perdagangan: 'Perdagangan', fitrah: 'Fitrah', fidyah: 'Fidyah' };
+  if (!t) { $('missing').hidden = false; }
+  else {
+    $('ok').hidden = false;
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    $('k-title').textContent = t.akad === 'zakat' ? 'Zakat Anda telah tertunaikan' : 'Jazakumullah khairan';
+    $('k-sub').textContent = t.akad === 'wakaf' ? 'Wakaf Anda tercatat sebagai aset abadi pendidikan.' : 'Terima kasih atas kontribusi Anda dalam Gerakan Berbagi Berkelanjutan UNINUS.';
+    $('k-doc').textContent = t.akad === 'zakat' ? 'Bukti setor zakat · prototipe' : 'Kuitansi digital';
+    $('k-amount').textContent = rupiah(t.nominal);
+    const rows = [
+      ['Nomor', t.id], ['Waktu', jam(t.waktu)], ['Akad', AK[t.akad] + (t.jenis ? ` · ${JN[t.jenis]}` : '')],
+      ['Program', t.programNama || t.program], ['Atas nama', t.nama || 'Hamba Allah'], ['Metode', t.metode],
+      ...(t.rutin ? [['Frekuensi', `Rutin ${t.frekuensi}`]] : []),
+      ...(t.doa ? [['Doa', t.doa]] : []),
+    ];
+    $('k-list').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
+    $('print').addEventListener('click', () => window.print());
+    $('share').addEventListener('click', async () => {
+      const url = t.inisiatif ? `${location.origin}/bersama/${t.inisiatif}` : `${location.origin}/program/${t.program}`;
+      const text = `Saya baru saja berpartisipasi di ${t.programNama}. Mari jadi bagian dari solusi bersama UNINUS ZISWAF Center.`;
+      if (navigator.share) { try { await navigator.share({ title: 'UNINUS ZISWAF Center', text, url }); } catch {} }
+      else { navigator.clipboard?.writeText(`${text} ${url}`); toast('Tautan ajakan disalin'); }
+    });
+    if (t.rutin || t.inisiatif) $('rutin-offer').hidden = true;
+    else $('rutin-link').href = `/bayar?program=${t.program}&nominal=${t.nominal}&rutin=1`;
+    if (t.akad === 'wakaf') {
+      $('cert').hidden = false;
+      $('cert').addEventListener('click', (e) => { e.preventDefault(); const c = $('certificate'); c.hidden = false; c.scrollIntoView({ behavior: 'smooth' }); });
+      $('c-name').textContent = t.nama || 'Hamba Allah';
+      $('c-amt').textContent = rupiah(t.nominal);
+      $('c-prog').textContent = `untuk ${t.programNama}`;
+      $('c-meta').textContent = `Nomor ${t.id} · ${jam(t.waktu)}`;
+      if (location.hash === '#sertifikat') $('cert').click();
+    }
+  }
+</script>

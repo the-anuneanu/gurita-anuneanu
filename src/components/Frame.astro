@@ -1,0 +1,9 @@
+---
+import Icon from './Icon.astro';
+interface Props { icon?: string; label?: string; ratio?: string; class?: string }
+const { icon = 'image', label = 'Foto dokumentasi', ratio = '4 / 3', class: cls = '' } = Astro.props;
+---
+<div class={`frame ${cls}`} style={`aspect-ratio:${ratio}`} role="img" aria-label={`Tempat ${label.toLowerCase()}`}>
+  <Icon name={icon} class="frame-icon" size={64} />
+  <span>{label}</span>
+</div>

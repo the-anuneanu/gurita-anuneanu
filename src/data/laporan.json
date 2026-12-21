@@ -1,0 +1,41 @@
+{
+  "periode":"November 2026",
+  "diperbarui":"2026-12-01",
+  "masuk":{"zakat":52300000,"infak":28650000,"sedekah":21800000,"wakaf":22700000},
+  "tersalur":125450000,
+  "penerima":183,
+  "beasiswa":75,
+  "umkm":25,
+  "wakafTerkumpul":87500000,
+  "bulanan":[
+    {"b":"Jul","masuk":64200000,"salur":38100000},
+    {"b":"Agu","masuk":81500000,"salur":59800000},
+    {"b":"Sep","masuk":98200000,"salur":87300000},
+    {"b":"Okt","masuk":108900000,"salur":112400000},
+    {"b":"Nov","masuk":125450000,"salur":125450000}
+  ],
+  "sumber":[
+    {"nama":"Dosen dan tendik","n":46200000},
+    {"nama":"Alumni","n":31800000},
+    {"nama":"Mahasiswa","n":14950000},
+    {"nama":"Mitra strategis","n":18000000},
+    {"nama":"Orang tua dan umum","n":14500000}
+  ],
+  "salurProgram":[
+    {"program":"smart-scholarship","n":40500000,"penerima":27},
+    {"program":"mustahikpreneur","n":15000000,"penerima":5},
+    {"program":"tanggap-bencana","n":19400000,"penerima":120},
+    {"program":"berbagi-pangan","n":13350000,"penerima":890},
+    {"program":"quran-scholarship","n":12000000,"penerima":4},
+    {"program":"emergency-fund","n":9700000,"penerima":7},
+    {"program":"peduli-mahasiswa","n":7500000,"penerima":15},
+    {"program":"zakat-village","n":8000000,"penerima":40}
+  ],
+  "saldo":{"zakat":38400000,"infak":21300000,"sedekah":9850000,"wakaf":87500000},
+  "kpi":[
+    {"label":"Muzaki aktif","nilai":"312"},
+    {"label":"Wakif","nilai":"186"},
+    {"label":"Kontributor rutin","nilai":"1.940"},
+    {"label":"Retensi kontributor rutin","nilai":"84%"}
+  ]
+}

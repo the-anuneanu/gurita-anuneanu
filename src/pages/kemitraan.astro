@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+const paket = [
+  { nama: 'Beasiswa Bersama', en: 'Co-funding', isi: 'Mitra mendanai beasiswa bersama alumni dan sivitas. Setiap rupiah kontributor dilipatgandakan mitra sampai batas yang disepakati.', ukur: 'Mahasiswa bertahan dan lulus tepat waktu' },
+  { nama: 'Akselerasi UMKM Mustahik', en: 'Impact Funding', isi: 'Pendanaan dampak untuk modal, pelatihan, dan pendampingan UMKM sampai graduasi menjadi muzaki.', ukur: 'Kenaikan omzet, UMKM yang naik kelas' },
+  { nama: 'Desa Binaan Bersama', en: 'Blended Finance', isi: 'Dana CSR digabung dengan zakat dan program KKN untuk satu desa binaan yang menyeluruh.', ukur: 'Indikator kesejahteraan desa, anak kembali sekolah' },
+  { nama: 'Wakaf Sarana Pendidikan', en: 'Social Investment', isi: 'Investasi sosial berupa laboratorium, perpustakaan, atau ruang kelas yang tercatat sebagai aset wakaf.', ukur: 'Jumlah mahasiswa pengguna per tahun' },
+];
+---
+<Base title="Kemitraan Strategis" nav="bersama">
+  <PageHead eyebrow="Strategic Partnership" title="Kemitraan Strategis" lead="Sinergi kontribusi antara korporasi, lembaga, dan kampus untuk program yang terukur. Kami menyiapkan skema, pelaporan, dan pendampingan dari awal sampai laporan dampak." crumbs={[{ href: '/', label: 'Beranda' }, { href: '/bersama', label: 'Bersama UNINUS' }]}>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px">
+      <a href="#hubungi" class="btn btn-primary">Jadi Mitra Strategis</a>
+      <a href="#proposal" class="btn btn-outline"><Icon name="download-simple" size={18} />Unduh proposal</a>
+    </div>
+  </PageHead>
+
+  <section class="section">
+    <div class="wrap">
+      <h2 class="h2">Skema Pendanaan Bersama</h2>
+      <p class="muted" style="margin-top:6px">Empat paket yang bisa disesuaikan dengan fokus CSR dan TJSL mitra.</p>
+      <div class="paket">
+        {paket.map((p, k) => (
+          <article class="pk">
+            <span class="pk-n num">0{k + 1}</span>
+            <div>
+              <h3 class="h3">{p.nama} <span class="muted small" style="font-weight:500">({p.en})</span></h3>
+              <p class="muted" style="margin-top:6px">{p.isi}</p>
+              <p class="small" style="margin-top:10px"><span class="tag tag-gold">Diukur dengan</span> {p.ukur}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap grid grid-3">
+      <div><Icon name="chart-bar" size={28} /><h3 class="h3" style="margin-top:10px">Laporan dampak berkala</h3><p class="muted small" style="margin-top:6px">Laporan penyaluran per triwulan dan laporan dampak tahunan dengan indikator yang disepakati di awal.</p></div>
+      <div><Icon name="seal-check" size={28} /><h3 class="h3" style="margin-top:10px">Tata kelola dan audit</h3><p class="muted small" style="margin-top:6px">Pencatatan terpisah per akad sesuai PSAK 109, bermitra resmi dengan BAZNAS sebagai UPZ.</p></div>
+      <div><Icon name="users-three" size={28} /><h3 class="h3" style="margin-top:10px">Keterlibatan karyawan</h3><p class="muted small" style="margin-top:6px">Karyawan mitra bisa ikut sebagai mentor UMKM atau relawan melalui Mobilisasi Sumber Daya.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="hubungi">
+    <div class="wrap mt">
+      <div>
+        <h2 class="h2">Mulai percakapan</h2>
+        <p class="muted" style="margin-top:8px">Tim kemitraan akan menghubungi Anda dalam dua hari kerja.</p>
+        <div class="note" style="margin-top:20px" id="proposal"><Icon name="file-text" />Proposal Skema Pendanaan Bersama (PDF) akan tersedia di versi produksi.</div>
+      </div>
+      <form class="card card-pad" id="mf" novalidate>
+        <label class="field"><span class="label">Nama lembaga atau perusahaan</span><input class="input" name="org" required /></label>
+        <label class="field"><span class="label">Nama dan jabatan</span><input class="input" name="pic" required /></label>
+        <label class="field"><span class="label">Email kantor</span><input class="input" type="email" name="email" required /></label>
+        <label class="field"><span class="label">Paket yang diminati</span><select class="select" name="paket">{paket.map((p) => <option>{p.nama}</option>)}<option>Belum tahu, ingin diskusi</option></select></label>
+        <button class="btn btn-primary btn-block" style="margin-top:20px" type="submit">Kirim</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section" id="keahlian">
+    <div class="wrap mt">
+      <div>
+        <p class="eyebrow">Mobilisasi Sumber Daya</p>
+        <h2 class="h2" style="margin-top:8px">Dukungan tidak selalu berupa uang</h2>
+        <p class="muted" style="margin-top:8px">Tawarkan keahlian, jaringan, atau waktu Anda: menjadi mentor UMKM, pengajar tamu, relawan tanggap bencana, atau membuka akses pasar.</p>
+      </div>
+      <form class="card card-pad" id="kf" novalidate>
+        <label class="field"><span class="label">Nama</span><input class="input" name="nama" required /></label>
+        <label class="field"><span class="label">Bentuk dukungan</span><select class="select" name="bentuk"><option>Mentor UMKM</option><option>Pengajar atau pembicara</option><option>Relawan kegiatan</option><option>Jaringan dan akses pasar</option><option>Aset (ruang, kendaraan, peralatan)</option></select></label>
+        <label class="field"><span class="label">Keahlian singkat</span><input class="input" name="ket" placeholder="Contoh: pemasaran digital, akuntansi UMKM" /></label>
+        <button class="btn btn-outline btn-block" style="margin-top:20px" type="submit">Tawarkan keahlian</button>
+      </form>
+    </div>
+  </section>
+</Base>
+<style>
+  .paket { margin-top: 24px; border-top: 1px solid var(--line); }
+  .pk { display: grid; grid-template-columns: 48px 1fr; gap: 16px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+  .pk-n { font-family: var(--serif); font-size: 1.4rem; color: var(--gold-text); font-weight: 600; }
+  .section :global(.grid-3 svg) { color: var(--green-text); }
+  .mt { display: grid; gap: 28px; }
+  @media (min-width: 900px) { .mt { grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; } }
+</style>
+<script>
+  import { update } from '../scripts/store.js';
+  import { toast } from '../scripts/shell.js';
+  const bind = (id, msg, save) => {
+    const f = document.getElementById(id);
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [...f.querySelectorAll('[required]')].find((el) => !el.value.trim());
+      if (bad) { toast('Lengkapi isian yang wajib'); bad.focus(); return; }
+      save && save(Object.fromEntries(new FormData(f)));
+      f.reset(); toast(msg);
+    });
+  };
+  bind('mf', 'Terima kasih. Tim kemitraan akan menghubungi Anda.');
+  bind('kf', 'Terima kasih. Tawaran keahlian Anda tercatat.', (v) => update((d) => d.keahlian.unshift({ ...v, waktu: new Date().toISOString() })));
+</script>

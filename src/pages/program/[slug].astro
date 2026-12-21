@@ -1,0 +1,149 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import Frame from '../../components/Frame.astro';
+import ProgramCard from '../../components/ProgramCard.astro';
+import programs from '../../data/programs.json';
+import pilarData from '../../data/pilar.json';
+import { rupiah, singkat, persen, tanggal } from '../../lib/format.js';
+
+export function getStaticPaths() {
+  return programs.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props;
+const pil = pilarData.find((x) => x.id === p.pilar);
+const lain = programs.filter((x) => x.pilar === p.pilar && x.slug !== p.slug).slice(0, 3);
+const pilihan = p.satuan;
+const per = p.mingguan ? 'minggu' : 'bulan';
+---
+<Base title={p.nama} description={p.ringkas}>
+  <article>
+    <div class="wrap prog">
+      <div class="prog-main">
+        <nav class="crumbs small muted" aria-label="Jejak halaman"><a href="/">Beranda</a> / <a href={`/${p.pilar}`}>{pil.nama}</a></nav>
+        <div class="prog-tags">
+          <span class="tag">{pil.nama}</span>
+          {p.zakat && <span class="tag tag-green"><Icon name="check" />Bisa dengan zakat</span>}
+          {p.rutin && <span class="tag">Bisa rutin per {per}</span>}
+          {p.investasiSosial && <span class="tag tag-gold">Investasi sosial</span>}
+          {p.pendanaanDampak && <span class="tag tag-gold">Pendanaan dampak</span>}
+        </div>
+        <h1 class="h1">{p.nama}</h1>
+        <p class="lead" style="margin-top:12px">{p.ringkas}</p>
+        <Frame icon={p.icon} ratio="16 / 9" class="prog-frame" />
+
+        <section class="block">
+          <p class="eyebrow gold">Masalah</p>
+          <p class="masalah serif">{p.masalah}</p>
+        </section>
+
+        <section class="block">
+          <p class="eyebrow gold">Yang dilakukan program</p>
+          <ul class="solusi">
+            {p.solusi.map((s) => <li><Icon name="check-circle" size={20} /><span>{s}</span></li>)}
+          </ul>
+        </section>
+
+        {p.indikator && (
+          <section class="block">
+            <p class="eyebrow gold">Indikator dampak terukur</p>
+            <dl class="indik">
+              {p.indikator.map((k) => <div><dd class="stat-num">{k.nilai}</dd><dt class="stat-label">{k.label}</dt></div>)}
+            </dl>
+          </section>
+        )}
+
+        <section class="block">
+          <p class="eyebrow gold">Penyaluran terakhir</p>
+          {p.penyaluran ? (
+            <ul class="salur">
+              {p.penyaluran.map((s) => (
+                <li>
+                  <span class="xs muted">{tanggal(s.t)}</span>
+                  <span>{s.ket}</span>
+                  <strong class="num small">{rupiah(s.n)}</strong>
+                </li>
+              ))}
+            </ul>
+          ) : <p class="muted small">Penyaluran pertama akan dicatat di sini dan di laporan bulanan.</p>}
+          <a href="/laporan" class="link-more" style="margin-top:14px">Lihat laporan transparansi <Icon name="arrow-right" size={16} /></a>
+        </section>
+      </div>
+
+      <aside class="prog-side">
+        <div class="card card-pad side-card" id="dukung">
+          {p.target ? (
+            <>
+              <p class="stat-num">{rupiah(p.terkumpul)}</p>
+              <p class="stat-label">terhimpun dari target {rupiah(p.target)}</p>
+              <div class="progress" style="margin:14px 0 4px"><i style={`width:${persen(p.terkumpul, p.target)}%`}></i></div>
+            </>
+          ) : (
+            <>
+              <p class="stat-num">{rupiah(p.terkumpul)}</p>
+              <p class="stat-label">terhimpun · data contoh</p>
+            </>
+          )}
+          <div class="side-meta small muted">
+            {p.penerima ? <span><Icon name="users" size={16} />{p.penerima} penerima</span> : null}
+            {p.kontributor ? <span><Icon name="hand-heart" size={16} />{p.kontributor.toLocaleString('id-ID')} kontributor</span> : null}
+          </div>
+          <hr class="rule" style="margin:18px 0" />
+          <p class="label">Pilih satuan kebaikan</p>
+          <div class="units">
+            {pilihan.map((u, i) => (
+              <a class="chip unit" href={`/bayar?program=${p.slug}&nominal=${u.n}${p.rutin && u.arti.startsWith('per') ? '&rutin=1' : ''}`}>
+                <span class="num">{rupiah(u.n)}</span>
+                <small>{u.arti}</small>
+              </a>
+            ))}
+          </div>
+          <a class="btn btn-primary btn-block" style="margin-top:14px" href={`/bayar?program=${p.slug}`}>{pil.ajakan === 'Tunaikan Zakat' ? 'Tunaikan' : pil.ajakan} dengan nominal lain</a>
+          <p class="xs muted" style="margin-top:10px">Kontribusi tercatat sebagai akad <strong>{pil.nama.toLowerCase()}</strong> dan tidak tercampur dengan akad lain.</p>
+        </div>
+      </aside>
+    </div>
+
+    {lain.length > 0 && (
+      <section class="section" style="border-top:1px solid var(--line);margin-top:32px">
+        <div class="wrap">
+          <h2 class="h2" style="margin-bottom:20px">Program {pil.nama.toLowerCase()} lainnya</h2>
+          <div class="grid grid-3">{lain.map((x) => <ProgramCard p={x} />)}</div>
+        </div>
+      </section>
+    )}
+  </article>
+
+  <div class="sticky-cta hide-desktop">
+    <a href="#dukung" class="btn btn-primary btn-block">{pil.ajakan}</a>
+  </div>
+</Base>
+
+<style>
+  .prog { display: grid; gap: 32px; padding-top: 28px; }
+  @media (min-width: 980px) { .prog { grid-template-columns: 1fr 380px; gap: 56px; padding-top: 48px; } }
+  .crumbs a { text-decoration: none; }
+  .crumbs a:hover { text-decoration: underline; }
+  .prog-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 14px; }
+  :global(.prog-frame) { margin-top: 28px; }
+  .block { padding: 28px 0; border-bottom: 1px solid var(--line); }
+  .block:last-child { border-bottom: 0; }
+  .eyebrow.gold { color: var(--gold-text); }
+  .masalah { font-size: 1.35rem; line-height: 1.45; margin-top: 10px; max-width: 34ch; }
+  .solusi { list-style: none; display: grid; gap: 12px; margin-top: 14px; }
+  .solusi li { display: flex; gap: 12px; }
+  .solusi :global(svg) { color: var(--green-text); flex: none; margin-top: 2px; }
+  .indik { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 14px 0 0; }
+  .indik div { display: flex; flex-direction: column-reverse; }
+  .indik dd { margin: 0; }
+  .salur { list-style: none; margin-top: 12px; }
+  .salur li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0; border-bottom: 1px dashed var(--line-2); }
+  .salur li span:first-child { grid-column: 1 / -1; }
+  .prog-side { position: relative; }
+  @media (min-width: 980px) { .side-card { position: sticky; top: 112px; } }
+  .side-meta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+  .side-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .units { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .unit { text-decoration: none; display: flex; flex-direction: column; }
+  .sticky-cta { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding: 10px 16px; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); z-index: 40; }
+</style>

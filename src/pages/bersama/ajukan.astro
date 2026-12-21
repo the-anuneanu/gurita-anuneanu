@@ -1,0 +1,83 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Icon from '../../components/Icon.astro';
+import programs from '../../data/programs.json';
+const opsi = programs.filter((p) => !p.umum);
+---
+<Base title="Ajukan inisiatif" nav="bersama">
+  <PageHead title="Ajukan inisiatif" lead="Ajak keluarga, rekan, atau angkatan Anda mendukung program resmi UNINUS ZISWAF Center. Amil memverifikasi setiap ajuan sebelum tayang." crumbs={[{ href: '/', label: 'Beranda' }, { href: '/bersama', label: 'Bersama UNINUS' }]} />
+  <section class="section">
+    <div class="wrap aj">
+      <form id="f" class="card card-pad" novalidate>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend class="label">Jenis inisiatif</legend>
+          <div class="chips" style="margin-top:8px">
+            <label class="chip"><input type="radio" name="jenis" value="pribadi" checked class="sr-only" />Pribadi<small>Ulang tahun, syukuran, kenangan</small></label>
+            <label class="chip"><input type="radio" name="jenis" value="alumni" class="sr-only" />Angkatan alumni<small>Reuni, legacy angkatan</small></label>
+            <label class="chip"><input type="radio" name="jenis" value="komunitas" class="sr-only" />Fakultas atau UKM<small>Kegiatan sivitas</small></label>
+          </div>
+        </fieldset>
+        <label class="field"><span class="label">Program yang didukung</span>
+          <select class="select" name="program">{opsi.map((p) => <option value={p.slug}>{p.nama}</option>)}</select>
+          <span class="hint">Inisiatif selalu menyalurkan ke program resmi agar dana tetap terikat satu akad.</span>
+        </label>
+        <label class="field"><span class="label">Judul</span><input class="input" name="judul" required maxlength="90" placeholder="Contoh: Angkatan 2015 Wakaf 50 Kursi Kuliah" /><span class="hint">Tonjolkan hasilnya, bukan permintaannya.</span></label>
+        <label class="field"><span class="label">Cerita singkat</span><textarea class="textarea" name="cerita" required placeholder="Mengapa inisiatif ini penting bagi Anda, dan apa dampaknya?"></textarea></label>
+        <div class="grid grid-2" style="margin-top:16px">
+          <label class="field"><span class="label">Target dukungan</span><span class="input-money"><input class="input" name="target" inputmode="numeric" required placeholder="10.000.000" /></span></label>
+          <label class="field" style="margin-top:0"><span class="label">Tenggat</span><input class="input" type="date" name="tenggat" required min="2026-12-22" /></label>
+        </div>
+        <label class="field"><span class="label">Nama inisiator</span><input class="input" name="inisiator" required placeholder="Nama Anda atau nama angkatan" /></label>
+        <label class="field"><span class="label">Foto sampul <span class="muted" style="font-weight:400">(opsional)</span></span><input class="input" type="file" accept="image/*" name="foto" /><span class="hint">Di prototipe, foto tidak diunggah ke mana pun.</span></label>
+        <label class="check field"><input type="checkbox" name="setuju" required /><span class="small">Saya memahami dukungan masuk ke rekening lembaga dan saya bersedia memberi kabar penyaluran.</span></label>
+        <button class="btn btn-primary btn-block" style="margin-top:20px" type="submit">Kirim untuk verifikasi</button>
+      </form>
+
+      <aside>
+        <div id="done" class="card card-pad" hidden>
+          <span class="tag tag-gold"><Icon name="hourglass" />Menunggu verifikasi</span>
+          <h2 class="h3" style="margin-top:12px">Ajuan terkirim</h2>
+          <p class="muted small" style="margin-top:6px">Nomor ajuan <strong id="no" class="num"></strong>. Amil biasanya memverifikasi dalam 1×24 jam kerja. Di prototipe, Anda bisa menyetujuinya sendiri dari <a href="/amil">panel amil</a>.</p>
+        </div>
+        <ol class="steps">
+          <li><strong>Kirim ajuan</strong><span class="muted small">Judul, cerita, target, tenggat</span></li>
+          <li><strong>Verifikasi amil</strong><span class="muted small">Tujuan dan akad diperiksa</span></li>
+          <li><strong>Tayang</strong><span class="muted small">Anda mendapat tautan untuk dibagikan</span></li>
+          <li><strong>Kabar penyaluran</strong><span class="muted small">Laporan akhir di halaman yang sama</span></li>
+        </ol>
+      </aside>
+    </div>
+  </section>
+</Base>
+<style>
+  .aj { display: grid; gap: 32px; }
+  @media (min-width: 980px) { .aj { grid-template-columns: minmax(0, 640px) 1fr; gap: 56px; } }
+  .chip:has(input:checked) { border-color: var(--green); background: var(--green-tint); box-shadow: inset 0 0 0 1px var(--green); }
+  .chip:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .steps { list-style: none; counter-reset: s; margin-top: 16px; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 20px 44px; display: flex; flex-direction: column; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; }
+</style>
+<script>
+  import { addInisiatif } from '../../scripts/store.js';
+  import { toast } from '../../scripts/shell.js';
+  const f = document.getElementById('f');
+  f.elements.target.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? Number(d).toLocaleString('id-ID') : ''; });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const bad = [...f.querySelectorAll('[required]')].find((el) => (el.type === 'checkbox' ? !el.checked : !el.value.trim()));
+    if (bad) { toast('Lengkapi isian yang wajib'); bad.focus(); return; }
+    const sel = f.elements.program;
+    const rec = addInisiatif({
+      jenis: f.elements.jenis.value, program: sel.value, programNama: sel.options[sel.selectedIndex].text,
+      judul: f.elements.judul.value.trim(), cerita: f.elements.cerita.value.trim(),
+      target: Number(f.elements.target.value.replace(/\D/g, '')), tenggat: f.elements.tenggat.value,
+      inisiator: f.elements.inisiator.value.trim(),
+    });
+    document.getElementById('no').textContent = rec.id;
+    document.getElementById('done').hidden = false;
+    f.reset();
+    document.getElementById('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+</script>
