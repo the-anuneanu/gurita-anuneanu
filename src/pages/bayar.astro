@@ -143,7 +143,7 @@ const idata = inisiatif.map(({ slug, judul, akad, program, unit, target, terkump
       </dl>
       <hr class="rule" style="margin:14px 0" />
       <div class="sum-total"><span>Total</span><strong class="num" id="sum-total">Rp0</strong></div>
-      <p class="xs muted" style="margin-top:10px">Tanpa biaya admin bagi kontributor. Dana masuk rekening resmi lembaga dan dicatat terpisah per akad.</p>
+      <p class="xs muted" style="margin-top:10px">Dana masuk rekening resmi lembaga dan dicatat terpisah per akad. Biaya layanan pembayaran, bila ada, akan tampil di ringkasan ini sebelum Anda membayar.</p>
     </aside>
   </div>
 
@@ -190,7 +190,7 @@ const idata = inisiatif.map(({ slug, judul, akad, program, unit, target, terkump
 <script>
   import { addTx } from '../scripts/store.js';
   import { fakeQR } from '../scripts/qr.js';
-  import { toast } from '../scripts/shell.js';
+  import { toast, setError } from '../scripts/shell.js';
 
   const P = JSON.parse(document.getElementById('pdata').textContent);
   const I = JSON.parse(document.getElementById('idata').textContent);
@@ -285,8 +285,10 @@ const idata = inisiatif.map(({ slug, judul, akad, program, unit, target, terkump
   }
 
   function go(n) {
-    if (n >= 2 && s.nominal < 1000) { toast('Isi nominal minimal Rp1.000'); $('nominal').focus(); return; }
-    if (n === 3 && !$('anonim').checked && !$('nama').value.trim()) { toast('Isi nama, atau pilih tampil sebagai Hamba Allah'); $('nama').focus(); return; }
+    if (n >= 2 && s.nominal < 1000) { setError($('nominal'), 'Nominal minimal Rp1.000. Pilih salah satu nominal di atas atau ketik sendiri.'); $('nominal').focus(); return; }
+    setError($('nominal'), '');
+    if (n === 3 && !$('anonim').checked && !$('nama').value.trim()) { setError($('nama'), 'Isi nama Anda, atau centang "Tampilkan sebagai Hamba Allah".'); $('nama').focus(); return; }
+    setError($('nama'), '');
     s.step = n;
     document.querySelectorAll('[data-step]').forEach((el) => (el.hidden = Number(el.dataset.step) !== n));
     document.querySelectorAll('[data-step-ind]').forEach((el) => {
@@ -330,9 +332,13 @@ const idata = inisiatif.map(({ slug, judul, akad, program, unit, target, terkump
   document.querySelectorAll('[data-freq]').forEach((b) => b.addEventListener('click', () => { s.freq = b.dataset.freq; sync(); }));
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.go))));
   document.querySelectorAll('input[name="metode"]').forEach((r) => r.addEventListener('change', () => s.step === 3 && renderPay()));
-  $('anonim').addEventListener('change', (e) => { $('nama').disabled = e.target.checked; });
+  $('anonim').addEventListener('change', (e) => { $('nama').disabled = e.target.checked; if (e.target.checked) setError($('nama'), ''); });
   $('copy-va').addEventListener('click', () => { navigator.clipboard?.writeText($('va-num').textContent.replace(/\s/g, '')); toast('Nomor virtual account disalin'); });
-  $('simulate').addEventListener('click', () => {
+  $('simulate').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.classList.add('is-busy');
+    btn.textContent = 'Memeriksa pembayaran…';
+    await new Promise((r) => setTimeout(r, 700));
     const p = prog();
     const rec = addTx({
       akad: s.akad, program: s.program, programNama: ins ? ins.judul : p?.nama,

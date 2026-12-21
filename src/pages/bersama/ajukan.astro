@@ -61,13 +61,13 @@ const opsi = programs.filter((p) => !p.umum);
 </style>
 <script>
   import { addInisiatif } from '../../scripts/store.js';
-  import { toast } from '../../scripts/shell.js';
+  import { toast, initForm, validateForm } from '../../scripts/shell.js';
   const f = document.getElementById('f');
+  initForm(f);
   f.elements.target.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? Number(d).toLocaleString('id-ID') : ''; });
   f.addEventListener('submit', (e) => {
     e.preventDefault();
-    const bad = [...f.querySelectorAll('[required]')].find((el) => (el.type === 'checkbox' ? !el.checked : !el.value.trim()));
-    if (bad) { toast('Lengkapi isian yang wajib'); bad.focus(); return; }
+    if (!validateForm(f)) return;
     const sel = f.elements.program;
     const rec = addInisiatif({
       jenis: f.elements.jenis.value, program: sel.value, programNama: sel.options[sel.selectedIndex].text,

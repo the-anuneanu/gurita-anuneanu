@@ -6,212 +6,345 @@ import QuickGive from '../components/QuickGive.astro';
 import programs from '../data/programs.json';
 import inisiatif from '../data/inisiatif.json';
 import laporan from '../data/laporan.json';
+import zakat from '../data/zakat.json';
 import { rupiah, singkat, persen, sisaHari, angka } from '../lib/format.js';
 
+/*
+  Beranda disusun menurut cara orang memberi:
+  1) tahu mau memberi apa -> langsung bayar (panel atas),
+  2) ingin ikut gerakan bersama -> Bersama UNINUS,
+  3) menunaikan kewajiban -> Zakat (hitung dulu),
+  4) memberi sukarela -> Infak dan Sedekah,
+  5) memberi untuk jangka panjang -> Wakaf,
+  lalu bukti penyaluran.
+*/
 const aktif = inisiatif.filter((i) => sisaHari(i.tenggat) > 0);
-const headline = [...aktif].sort((a, b) => sisaHari(a.tenggat) - sisaHari(b.tenggat))[0];
-const totalPenerima = laporan.salurProgram.reduce((a, b) => a + b.penerima, 0);
+const [urgent, ...lain] = [...aktif].sort((a, b) => sisaHari(a.tenggat) - sisaHari(b.tenggat));
+const bersama = lain.sort((a, b) => b.kontributor - a.kontributor).slice(0, 3);
 
-const amountsOf = (p) => {
-  const base = p.satuan.map((u) => u.n).filter((n) => n >= 2000).slice(0, 3);
-  return base.length === 3 ? base : [...new Set([...base, 50000, 100000, 250000])].sort((a, b) => a - b).slice(0, 3);
+const by = (pilar) => programs.filter((p) => p.pilar === pilar);
+const amounts = (p, k = 2) => {
+  const a = p.satuan.map((u) => u.n).filter((n) => n >= 2000 && n <= 5000000).sort((x, y) => x - y);
+  const base = a.length ? a : [50000];
+  while (base.length < k) base.push(base[base.length - 1] * 2);
+  return base.slice(0, k);
 };
 const insAmounts = (i) => (i.unit && i.unit.harga <= 500000 ? [i.unit.harga, i.unit.harga * 2, i.unit.harga * 5] : [50000, 100000, 250000]);
-const ikon = (i) => (i.akad === 'wakaf' ? 'chair' : i.akad === 'sedekah' ? 'cloud-rain' : 'users-three');
-const jenisLabel = { lembaga: 'Lembaga', alumni: 'Alumni', pribadi: 'Pribadi', kemitraan: 'Kemitraan' };
+const metaOf = (p) => (p.kontributor ? `${angka(p.kontributor)} kontributor` : p.penerima ? `${angka(p.penerima)} penerima manfaat` : '');
+const jenisLabel = { lembaga: 'Inisiatif lembaga', alumni: 'Inisiatif alumni', pribadi: 'Inisiatif pribadi', kemitraan: 'Kemitraan' };
 
-// Setiap kanal memakai kartu yang sama, empat per baris.
-const fromProgram = (p) => ({
-  href: `/program/${p.slug}`, pay: `/bayar?program=${p.slug}`, icon: p.icon, judul: p.nama, ringkas: p.ringkas,
-  label: p.zakat ? 'Bisa dengan zakat' : p.rutin ? 'Bisa rutin' : 'Program tetap',
-  meta: p.kontributor ? `${angka(p.kontributor)} kontributor` : p.penerima ? `${angka(p.penerima)} penerima manfaat` : '',
-  progress: p.target ? persen(p.terkumpul, p.target) : null, amounts: amountsOf(p),
-});
-const fromIns = (i) => ({
-  href: `/bersama/${i.slug}`, pay: `/bayar?inisiatif=${i.slug}`, icon: ikon(i), judul: i.judul, ringkas: i.ringkas,
-  label: `${jenisLabel[i.jenis]} · ${sisaHari(i.tenggat)} hari lagi`,
-  meta: `${singkat(i.terkumpul)} dari ${singkat(i.target)}`, progress: persen(i.terkumpul, i.target), amounts: insAmounts(i),
-});
-const kanal = [
-  { id: 'bersama', nama: 'Bersama UNINUS', lead: 'Inisiatif kolaborasi sosial dengan target dan tenggat.', href: '/bersama', items: aktif.filter((i) => i.slug !== headline.slug).map(fromIns) },
-  { id: 'infak', nama: 'Infak', lead: 'Kontribusi terencana untuk pendidikan, dakwah, dan pembangunan.', href: '/infak', items: programs.filter((p) => p.pilar === 'infak').map(fromProgram) },
-  { id: 'sedekah', nama: 'Sedekah', lead: 'Respons cepat untuk persoalan sosial dan kemanusiaan.', href: '/sedekah', items: programs.filter((p) => p.pilar === 'sedekah').map(fromProgram) },
-  { id: 'wakaf', nama: 'Wakaf', lead: 'Investasi sosial: pokoknya tetap, manfaatnya terus mengalir.', href: '/wakaf', items: programs.filter((p) => p.pilar === 'wakaf').map(fromProgram) },
-  { id: 'zakat', nama: 'Zakat', lead: 'Tunaikan kewajiban melalui amil resmi, tersalur kepada mustahik.', href: '/zakat', items: programs.filter((p) => p.pilar === 'zakat').map(fromProgram) },
-];
-const jaminan = [
-  { icon: 'seal-check', t: 'Amil resmi', d: 'UPZ bermitra dengan BAZNAS' },
-  { icon: 'wallet', t: 'Tanpa biaya admin', d: 'Nominal Anda utuh tersalur' },
-  { icon: 'receipt', t: 'Kuitansi seketika', d: 'Dikirim setelah pembayaran' },
-  { icon: 'chart-bar', t: 'Laporan terbuka', d: 'Diperbarui setiap bulan' },
-];
+const zakatList = by('zakat').filter((p) => p.slug !== 'zakat-umum').slice(0, 4);
+const infak = by('infak');
+const sedekah = by('sedekah');
+const [endow, ...wakafLain] = by('wakaf');
+const masukTotal = Object.values(laporan.masuk).reduce((a, b) => a + b, 0);
+const penerimaTotal = laporan.salurProgram.reduce((a, b) => a + b.penerima, 0);
+const unitText = (p) => {
+  const u = p.satuan[0];
+  return u.arti && u.arti.startsWith('per') ? `${rupiah(u.n)} ${u.arti}` : `Mulai ${rupiah(u.n)}`;
+};
 ---
 <Base>
-  <section class="wrap hero">
-    <article class="hl">
-      <a href={`/bersama/${headline.slug}`} class="cover" aria-label={headline.judul}></a>
-      <div class="hl-media"><Frame icon={ikon(headline)} ratio="16 / 9" /></div>
-      <div class="hl-body">
-        <p class="eyebrow"><span>Paling mendesak</span> · {sisaHari(headline.tenggat)} hari lagi</p>
-        <h1 class="hl-title serif">{headline.judul}</h1>
-        <p class="hl-lead">{headline.ringkas}</p>
-        <div class="progress"><i style={`width:${persen(headline.terkumpul, headline.target)}%`}></i></div>
-        <p class="small hl-meta"><strong class="num">{rupiah(headline.terkumpul)}</strong> <span class="muted">terkumpul dari {rupiah(headline.target)} · {angka(headline.kontributor)} kontributor</span></p>
-        <QuickGive href={`/bayar?inisiatif=${headline.slug}`} amounts={insAmounts(headline)} size="md" />
-      </div>
-    </article>
+  <!-- 1. Panel utama: memberi langsung -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-main">
+        <h1 class="hero-title serif">Tunaikan zakat, infak, sedekah, dan wakaf untuk pendidikan dan umat.</h1>
+        <p class="hero-lead">Pilih akad dan nominal, lalu bayar lewat QRIS, transfer bank, atau dompet digital. Kuitansi terbit begitu pembayaran diterima.</p>
 
-    <aside class="fast card" aria-labelledby="fast-t">
-      <h2 id="fast-t" class="fast-title serif">Tunaikan sekarang</h2>
-      <p class="small muted">Pilih akad dan nominal. Selesai kurang dari satu menit.</p>
-      <div class="fast-akad" role="radiogroup" aria-label="Akad">
-        {['zakat', 'infak', 'sedekah', 'wakaf'].map((a, k) => <button type="button" role="radio" aria-checked={k === 0 ? 'true' : 'false'} data-akad={a}>{a[0].toUpperCase() + a.slice(1)}</button>)}
+        <form class="give card" id="give" action="/bayar" method="get">
+          <fieldset>
+            <legend class="label">Akad</legend>
+            <div class="seg give-akad">
+              {['zakat', 'infak', 'sedekah', 'wakaf'].map((a, k) => (
+                <label><input class="sr-only" type="radio" name="akad" value={a} checked={k === 0} /><span>{a[0].toUpperCase() + a.slice(1)}</span></label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="label">Nominal</legend>
+            <div class="give-n">
+              {[50000, 100000, 250000, 500000].map((n, k) => (
+                <label class="chip num"><input class="sr-only" type="radio" name="nominal" value={n} checked={k === 1} />{rupiah(n)}</label>
+              ))}
+            </div>
+          </fieldset>
+          <button class="btn btn-primary btn-block give-go" type="submit">Lanjut bayar <span class="num" id="give-sum">{rupiah(100000)}</span></button>
+          <p class="give-foot small">
+            <a href="/kalkulator"><Icon name="calculator" size={16} />Hitung zakat dulu</a>
+            <a href="/bayar">Nominal lain</a>
+          </p>
+        </form>
       </div>
-      <div class="fast-n">
-        {[50000, 100000, 250000, 500000].map((n, k) => <button type="button" class="chip num" data-n={n} aria-pressed={k === 1 ? 'true' : 'false'}>{rupiah(n)}</button>)}
-      </div>
-      <a class="btn btn-primary btn-block btn-lg" id="fast-go" href="/bayar?akad=zakat&nominal=100000">Lanjut bayar <span class="num" id="fast-sum">{rupiah(100000)}</span></a>
-      <a class="xs fast-calc" href="/kalkulator"><Icon name="calculator" size={16} /> Belum tahu besar zakat Anda? Hitung dulu</a>
-    </aside>
+
+      <article class="urgent">
+        <p class="urgent-label"><Icon name="clock" size={16} />Perlu dukungan segera · berakhir {sisaHari(urgent.tenggat)} hari lagi</p>
+        <a href={`/bersama/${urgent.slug}`} class="urgent-link">
+          <Frame ratio="16 / 9" />
+          <h2 class="urgent-title">{urgent.judul}</h2>
+        </a>
+        <p class="muted small">{urgent.ringkas}</p>
+        <div class="progress" role="progressbar" aria-valuenow={persen(urgent.terkumpul, urgent.target)} aria-valuemin="0" aria-valuemax="100" aria-label="Capaian dana"><i style={`width:${persen(urgent.terkumpul, urgent.target)}%`}></i></div>
+        <p class="small"><strong class="num">{rupiah(urgent.terkumpul)}</strong> <span class="muted num">dari {rupiah(urgent.target)} · {angka(urgent.kontributor)} kontributor</span></p>
+        <QuickGive href={`/bayar?inisiatif=${urgent.slug}`} amounts={insAmounts(urgent)} label={`Nominal cepat untuk ${urgent.judul}`} />
+      </article>
+    </div>
   </section>
 
-  <section class="wrap" aria-label="Jaminan">
-    <ul class="trust">
-      {jaminan.map((j) => <li><Icon name={j.icon} size={22} /><span><strong>{j.t}</strong><span class="xs muted">{j.d}</span></span></li>)}
+  <!-- Fakta cara kerja, bukan klaim -->
+  <section class="facts" aria-label="Cara dana dikelola">
+    <ul class="wrap facts-list">
+      <li><Icon name="wallet" size={20} /><span>Dana dicatat terpisah per akad: zakat, infak, sedekah, wakaf.</span></li>
+      <li><Icon name="receipt" size={20} /><span>Kuitansi digital terbit untuk setiap pembayaran.</span></li>
+      <li><Icon name="chart-bar" size={20} /><span>Laporan penyaluran terbit setiap bulan dan bisa diunduh.</span></li>
+      <li><Icon name="info" size={20} /><span>Status UPZ: pengajuan kemitraan dengan BAZNAS sedang diproses.</span></li>
     </ul>
   </section>
 
-  {kanal.map((c) => (
-    <section class="wrap chan" id={c.id}>
-      <header class="chan-head">
-        <div>
-          <h2 class="chan-title serif">{c.nama}</h2>
-          <p class="muted small">{c.lead}</p>
-        </div>
-        <a href={c.href} class="chan-more">Lihat semua <Icon name="arrow-right" size={16} /></a>
-      </header>
-      <div class="grid4">
-        {c.items.slice(0, 4).map((it) => (
-          <article class="pc">
-            <a href={it.href} class="cover" aria-label={it.judul}></a>
-            <Frame icon={it.icon} ratio="16 / 10" />
-            <div class="pc-body">
-              <p class="eyebrow">{it.label}</p>
-              <h3 class="pc-title">{it.judul}</h3>
-              <p class="pc-sum small muted">{it.ringkas}</p>
-              <div class="pc-meta">
-                {it.progress !== null ? <div class="progress"><i style={`width:${it.progress}%`}></i></div> : <div class="progress ghost"></div>}
-                <p class="xs muted num">{[it.meta, it.progress !== null ? `${it.progress}% tercapai` : ''].filter(Boolean).join(' · ')}</p>
-              </div>
-              <QuickGive href={it.pay} amounts={it.amounts} label={`Nominal cepat untuk ${it.judul}`} />
-            </div>
-          </article>
-        ))}
-        {c.items.length < 4 && Array.from({ length: 4 - c.items.length }).map(() => (
-          <a href={c.id === 'bersama' ? '/bersama/ajukan' : c.href} class="pc pc-cta">
-            <Icon name={c.id === 'bersama' ? 'plus' : 'squares-four'} size={28} />
-            <strong>{c.id === 'bersama' ? 'Ajukan inisiatif Anda' : `Semua program ${c.nama.toLowerCase()}`}</strong>
-            <span class="small muted">{c.id === 'bersama' ? 'Galang dukungan untuk program resmi UNINUS.' : 'Lihat rincian, penerima, dan laporan penyaluran.'}</span>
-          </a>
-        ))}
-      </div>
-    </section>
-  ))}
-
-  <section class="wrap close">
-    <div class="close-box">
+  <!-- 2. Bersama UNINUS -->
+  <section class="wrap block" id="bersama">
+    <header class="block-head">
       <div>
-        <p class="eyebrow"><span>Laporan {laporan.periode}</span></p>
-        <p class="close-num serif num">{rupiah(laporan.tersalur)}</p>
-        <p class="small muted">tersalur kepada {angka(totalPenerima)} penerima manfaat (data contoh).</p>
+        <h2 class="h2">Bersama UNINUS</h2>
+        <p class="muted">Inisiatif kolaborasi sosial dengan target dan tenggat. Setiap inisiatif diperiksa amil sebelum tayang.</p>
       </div>
-      <div class="close-act">
-        <a href="/laporan" class="btn btn-outline">Lihat laporan</a>
-        <a href="/bayar" class="btn btn-primary">Tunaikan sekarang</a>
+      <div class="block-links">
+        <a href="/bersama/ajukan" class="link-more">Ajukan inisiatif</a>
+        <a href="/bersama" class="link-more">Semua inisiatif <Icon name="arrow-right" size={16} /></a>
+      </div>
+    </header>
+    <div class="ins-grid">
+      {bersama.map((i) => (
+        <article class="ins">
+          <a href={`/bersama/${i.slug}`} class="ins-link">
+            <Frame ratio="16 / 9" />
+            <p class="ins-meta xs"><span>{jenisLabel[i.jenis]}</span><span class="num">{sisaHari(i.tenggat)} hari lagi</span></p>
+            <h3 class="ins-title">{i.judul}</h3>
+          </a>
+          <div class="ins-foot">
+            <div class="progress" role="progressbar" aria-valuenow={persen(i.terkumpul, i.target)} aria-valuemin="0" aria-valuemax="100" aria-label="Capaian dana"><i style={`width:${persen(i.terkumpul, i.target)}%`}></i></div>
+            <p class="xs muted num"><strong class="ink">{singkat(i.terkumpul)}</strong> dari {singkat(i.target)} · {angka(i.kontributor)} kontributor</p>
+            <QuickGive href={`/bayar?inisiatif=${i.slug}`} amounts={insAmounts(i)} label={`Nominal cepat untuk ${i.judul}`} />
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- 3. Zakat: hitung dulu, lalu salurkan -->
+  <section class="band" id="zakat">
+    <div class="wrap block split">
+      <div class="zakat-intro">
+        <h2 class="h2">Zakat</h2>
+        <p class="muted">Wajib bagi penghasilan yang mencapai nisab. Disalurkan hanya kepada delapan golongan penerima (asnaf).</p>
+        <dl class="nisab">
+          <div><dt class="small muted">Nisab zakat penghasilan 2026</dt><dd class="num">{rupiah(zakat.nisabPenghasilanBulanan)} <span class="small muted">per bulan</span></dd></div>
+          <div><dt class="small muted">Besar zakat</dt><dd>2,5% <span class="small muted">dari penghasilan bruto</span></dd></div>
+        </dl>
+        <p class="xs muted">Sumber: {zakat.sumberNisab}.</p>
+        <div class="zakat-act">
+          <a href="/kalkulator" class="btn btn-primary"><Icon name="calculator" size={18} />Hitung zakat saya</a>
+          <a href="/bayar?akad=zakat&program=zakat-umum" class="btn btn-outline">Bayar zakat</a>
+        </div>
+        <p class="small"><a href="/zakat/payroll">Dosen atau tendik? Potong zakat langsung dari gaji (Zakat Payroll)</a></p>
+      </div>
+      <div>
+        <p class="list-title">Program penyaluran zakat</p>
+        <ul class="rows">
+          {zakatList.map((p) => (
+            <li class="row">
+              <div class="row-text">
+                <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
+                <p class="small muted">{p.ringkas}</p>
+                {metaOf(p) && <p class="xs muted num">{metaOf(p)}</p>}
+              </div>
+              <QuickGive href={`/bayar?program=${p.slug}`} amounts={amounts(p)} label={`Nominal cepat untuk ${p.nama}`} />
+            </li>
+          ))}
+        </ul>
+        <a href="/zakat" class="link-more">Semua program zakat <Icon name="arrow-right" size={16} /></a>
       </div>
     </div>
-    <p class="small muted close-mitra">Lembaga atau perusahaan? <a href="/kemitraan">Bangun Kemitraan Strategis melalui Skema Pendanaan Bersama</a>.</p>
+  </section>
+
+  <!-- 4. Infak dan sedekah: sukarela, bisa rutin -->
+  <section class="wrap block" id="infak">
+    <header class="block-head">
+      <div>
+        <h2 class="h2">Infak dan Sedekah</h2>
+        <p class="muted">Sukarela, nominal bebas. Program bertanda <span class="tag tag-green">Bisa rutin</span> dapat dijadwalkan mingguan atau bulanan.</p>
+      </div>
+    </header>
+    <div class="two">
+      {[{ id: 'infak', nama: 'Infak', items: infak }, { id: 'sedekah', nama: 'Sedekah', items: sedekah }].map((g) => (
+        <div id={g.id === 'sedekah' ? 'sedekah' : undefined}>
+          <p class="list-title">{g.nama}</p>
+          <ul class="rows">
+            {g.items.map((p) => (
+              <li class="row">
+                <div class="row-text">
+                  <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
+                  <p class="small muted">{p.ringkas}</p>
+                  <p class="xs muted row-meta">{p.rutin && <span class="tag tag-green">Bisa rutin</span>}{metaOf(p) && <span class="num">{metaOf(p)}</span>}</p>
+                </div>
+                <QuickGive href={`/bayar?program=${p.slug}`} amounts={amounts(p)} label={`Nominal cepat untuk ${p.nama}`} />
+              </li>
+            ))}
+          </ul>
+          <a href={`/${g.id}`} class="link-more">Semua program {g.nama.toLowerCase()} <Icon name="arrow-right" size={16} /></a>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- 5. Wakaf: jangka panjang -->
+  <section class="band" id="wakaf">
+    <div class="wrap block">
+      <header class="block-head">
+        <div>
+          <h2 class="h2">Wakaf</h2>
+          <p class="muted">Pokok wakaf tidak berkurang. Hasil pengelolaannya membiayai pendidikan, tahun demi tahun.</p>
+        </div>
+        <a href="/wakaf" class="link-more">Semua program wakaf <Icon name="arrow-right" size={16} /></a>
+      </header>
+      <div class="split wide-left">
+        <article class="endow card">
+          <a href={`/program/${endow.slug}`} class="endow-link">
+            <Frame ratio="16 / 9" />
+            <h3 class="endow-title serif">{endow.nama}</h3>
+          </a>
+          <p class="muted">{endow.ringkas}</p>
+          <div class="progress" role="progressbar" aria-valuenow={persen(endow.terkumpul, endow.target)} aria-valuemin="0" aria-valuemax="100" aria-label="Capaian dana abadi"><i style={`width:${persen(endow.terkumpul, endow.target)}%`}></i></div>
+          <p class="small num"><strong>{rupiah(endow.terkumpul)}</strong> <span class="muted">terkumpul menuju dana abadi {singkat(endow.target)}</span></p>
+          <QuickGive href={`/bayar?program=${endow.slug}`} amounts={amounts(endow, 3)} label={`Nominal cepat untuk ${endow.nama}`} />
+        </article>
+        <ul class="rows">
+          {wakafLain.map((p) => (
+            <li class="row">
+              <div class="row-text">
+                <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
+                <p class="xs muted num">{unitText(p)}{p.rutin ? ' · bisa rutin' : ''}</p>
+              </div>
+              <a href={`/bayar?program=${p.slug}&nominal=${p.satuan[0].n}`} class="btn btn-outline btn-sm row-btn">Wakaf</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Bukti penyaluran -->
+  <section class="wrap block" id="laporan">
+    <header class="block-head">
+      <div>
+        <h2 class="h2">Laporan {laporan.periode}</h2>
+        <p class="muted">Ringkasan dana masuk dan tersalur bulan lalu. Angka di prototipe ini adalah data contoh.</p>
+      </div>
+      <a href="/laporan" class="link-more">Laporan lengkap <Icon name="arrow-right" size={16} /></a>
+    </header>
+    <dl class="report">
+      <div><dt>Dana masuk</dt><dd class="num">{rupiah(masukTotal)}</dd><p class="xs muted num">Zakat {singkat(laporan.masuk.zakat)} · Infak {singkat(laporan.masuk.infak)} · Sedekah {singkat(laporan.masuk.sedekah)} · Wakaf {singkat(laporan.masuk.wakaf)}</p></div>
+      <div><dt>Dana tersalur</dt><dd class="num">{rupiah(laporan.tersalur)}</dd><p class="xs muted num">kepada {angka(laporan.penerima)} penerima pada bulan ini</p></div>
+      <div><dt>Beasiswa berjalan</dt><dd class="num">{angka(laporan.beasiswa)} mahasiswa</dd><p class="xs muted">dari program Smart Scholarship dan Qur'an Scholarship</p></div>
+      <div><dt>Pokok wakaf terkelola</dt><dd class="num">{rupiah(laporan.wakafTerkumpul)}</dd><p class="xs muted">tidak dibelanjakan, hanya hasilnya yang disalurkan</p></div>
+    </dl>
+    <p class="small muted mitra">Mewakili lembaga atau perusahaan? <a href="/kemitraan">Pelajari Skema Pendanaan Bersama untuk Kemitraan Strategis</a>.</p>
   </section>
 </Base>
 
 <style>
-  .cover { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
-  .eyebrow { font-size: 0.74rem; font-weight: 600; color: var(--ink-3); }
-  .eyebrow span { color: var(--gold-text); text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
+  .ink { color: var(--ink); }
+  .block { padding-top: var(--s-7); padding-bottom: var(--s-7); }
+  .band { background: var(--sunken); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .block-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-5); }
+  .block-head > div:first-child { max-width: 62ch; }
+  .block-head .h2 { margin-bottom: var(--s-1); }
+  .block-links { display: flex; gap: var(--s-5); }
+  .list-title { font-weight: 700; font-size: var(--fs-sm); color: var(--ink-2); padding-bottom: var(--s-2); border-bottom: 2px solid var(--ink); }
 
-  .hero { display: grid; gap: 24px; padding-top: 24px; padding-bottom: 24px; }
-  @media (min-width: 1000px) { .hero { grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; padding-top: 40px; align-items: stretch; } }
-  .hl { position: relative; display: grid; gap: 20px; }
-  @media (min-width: 720px) { .hl { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 28px; } }
-  .hl-title { font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; margin: 8px 0 10px; }
-  .hl:hover .hl-title, .pc:hover .pc-title { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-  .hl-lead { color: var(--ink-2); margin-bottom: 16px; }
-  .hl-meta { margin: 8px 0 16px; }
+  /* Panel utama */
+  .hero { border-bottom: 1px solid var(--line); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-6); padding-bottom: var(--s-6); }
+  @media (min-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-7); padding-top: var(--s-7); padding-bottom: var(--s-7); } }
+  .hero-title { font-size: var(--fs-h1); font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; max-width: 22ch; }
+  .hero-lead { color: var(--ink-2); font-size: var(--fs-lg); margin: var(--s-3) 0 var(--s-5); max-width: 54ch; }
+  .give { padding: var(--s-5); display: grid; gap: var(--s-4); max-width: 560px; }
+  .give fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
+  .give-akad label { flex: 1; }
+  .give-akad span { display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: var(--r-xs); font-weight: 650; font-size: var(--fs-sm); color: var(--ink-2); cursor: pointer; }
+  .give-akad input:checked + span { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line-2); }
+  .give-akad input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .give-n { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
+  @media (min-width: 520px) { .give-n { grid-template-columns: repeat(4, 1fr); } }
+  .give-n .chip { display: flex; align-items: center; justify-content: center; padding: 8px; }
+  .give-n .chip:has(input:checked) { border-color: var(--green); background: var(--green-tint); color: var(--green-text); box-shadow: inset 0 0 0 1px var(--green); }
+  .give-n .chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .give-go { min-height: 50px; font-size: 1rem; white-space: normal; text-align: center; }
+  .give-foot { display: flex; justify-content: space-between; gap: var(--s-4); }
+  .give-foot a { display: inline-flex; align-items: center; gap: 6px; color: var(--green-text); font-weight: 600; }
 
-  .fast { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
-  .fast-title { font-size: 1.35rem; font-weight: 600; }
-  .fast-akad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; }
-  .fast-akad button { border: 0; background: transparent; min-height: 38px; border-radius: 7px; font-weight: 650; font-size: 0.85rem; color: var(--ink-2); cursor: pointer; }
-  .fast-akad button[aria-checked='true'] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line-2); }
-  .fast-n { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .fast-n .chip { min-height: 46px; justify-content: center; text-align: center; }
-  #fast-go { gap: 8px; }
-  .fast-calc { display: inline-flex; align-items: center; gap: 6px; color: var(--green-text); margin-top: auto; }
+  .urgent { display: flex; flex-direction: column; gap: var(--s-3); }
+  .urgent-label { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: var(--fs-xs); font-weight: 700; color: var(--gold-text); background: var(--gold-tint); padding: 4px 10px; border-radius: var(--r-xs); }
+  .urgent-link, .ins-link, .endow-link { text-decoration: none; display: grid; gap: var(--s-3); }
+  .urgent-title { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+  .urgent-link:hover .urgent-title, .ins-link:hover .ins-title, .endow-link:hover .endow-title, .row-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-  .trust { list-style: none; display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-  @media (min-width: 560px) { .trust { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 900px) { .trust { grid-template-columns: repeat(4, 1fr); } }
-  @media (max-width: 559px) { .trust li { padding: 10px 14px; } .trust li > span { flex-direction: row; flex-wrap: wrap; column-gap: 8px; align-items: baseline; } }
-  .trust li { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: var(--surface); }
-  .trust li > span { display: flex; flex-direction: column; min-width: 0; }
-  .trust strong { font-size: 0.9rem; }
-  .trust :global(svg) { color: var(--green-text); flex: none; }
+  .facts { background: var(--sunken); border-bottom: 1px solid var(--line); }
+  .facts-list { list-style: none; display: grid; gap: var(--s-3) var(--s-5); padding-top: var(--s-4); padding-bottom: var(--s-4); }
+  @media (min-width: 720px) { .facts-list { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .facts-list { grid-template-columns: repeat(4, 1fr); } }
+  .facts-list li { display: flex; gap: var(--s-2); align-items: flex-start; font-size: var(--fs-sm); color: var(--ink-2); }
+  .facts-list :global(svg) { flex: none; color: var(--green-text); margin-top: 1px; }
 
-  .chan { padding-top: 40px; }
-  .chan-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-  .chan-title { font-size: clamp(1.4rem, 2.4vw, 1.75rem); font-weight: 600; margin-bottom: 2px; }
-  .chan-more { flex: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 0.9rem; color: var(--green-text); text-decoration: none; }
+  /* Bersama UNINUS */
+  .ins-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  @media (max-width: 719px) { .ins :global(.frame), .urgent :global(.frame) { aspect-ratio: 2 / 1 !important; } }
+  @media (min-width: 720px) { .ins-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ins { display: flex; flex-direction: column; gap: var(--s-3); }
+  .ins-meta { display: flex; justify-content: space-between; gap: var(--s-2); color: var(--ink-2); font-weight: 600; }
+  .ins-meta span:last-child { color: var(--gold-text); }
+  .ins-title { font-size: 1.0625rem; font-weight: 700; line-height: 1.35; }
+  .ins-foot { margin-top: auto; display: grid; gap: var(--s-2); }
 
-  .grid4 { display: grid; grid-auto-flow: column; grid-auto-columns: 78%; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
-  .grid4 > * { scroll-snap-align: start; min-width: 0; }
-  @media (min-width: 640px) { .grid4 { grid-auto-columns: 46%; } }
-  @media (min-width: 1000px) { .grid4 { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; overflow: visible; } }
+  /* Zakat */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  @media (min-width: 960px) { .split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-7); } .split.wide-left { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
+  .zakat-intro { display: flex; flex-direction: column; gap: var(--s-3); align-items: flex-start; }
+  .nisab { display: grid; gap: var(--s-3); width: 100%; margin: var(--s-2) 0 0; padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+  .nisab dd { margin: 2px 0 0; font-size: 1.25rem; font-weight: 700; }
+  .zakat-act { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+  .zakat-intro > p.small a { color: var(--green-text); font-weight: 600; }
 
-  .pc { position: relative; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; transition: border-color .15s; }
-  .pc:hover { border-color: var(--line-2); }
-  .pc :global(.frame) { border-radius: 0; border: 0; border-bottom: 1px solid var(--line); }
-  .pc-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; flex: 1; }
-  .pc-title { font-size: 1rem; font-weight: 700; line-height: 1.3; min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .pc-sum { min-height: 3em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; }
-  .pc-meta { margin-top: auto; padding-top: 6px; display: grid; gap: 6px; }
-  .progress.ghost { visibility: hidden; }
-  .pc-body :global(.qg) { margin-top: 8px; }
+  /* Baris program */
+  .rows { list-style: none; margin-bottom: var(--s-4); }
+  .row { display: grid; gap: var(--s-3); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+  @media (min-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-5); } .row :global(.qg) { width: 210px; } }
+  .row-text { display: grid; gap: 2px; min-width: 0; }
+  .row-name { font-weight: 700; text-decoration: none; }
+  .row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: 2px; }
+  .row-btn { justify-self: start; min-width: 88px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  @media (min-width: 960px) { .two { grid-template-columns: 1fr 1fr; gap: var(--s-7); } }
 
-  .pc-cta { align-items: flex-start; justify-content: center; gap: 8px; padding: 24px; text-decoration: none; border-style: dashed; background: transparent; color: var(--ink); }
-  .pc-cta :global(svg) { color: var(--green-text); }
+  /* Wakaf */
+  .endow { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-3); }
+  .endow-title { font-size: 1.5rem; font-weight: 600; }
 
-  .close { padding-top: 48px; padding-bottom: 32px; }
-  .close-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 24px; border-radius: var(--r); background: var(--green-tint); border: 1px solid var(--line); }
-  .close-num { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 600; color: var(--green-text); line-height: 1.15; margin: 4px 0; }
-  .close-act { display: flex; flex-wrap: wrap; gap: 10px; }
-  .close-mitra { margin-top: 14px; }
+  /* Laporan */
+  .report { display: grid; gap: 0; margin: 0; border-top: 2px solid var(--ink); }
+  @media (min-width: 720px) { .report { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .report { grid-template-columns: repeat(4, 1fr); } }
+  .report > div { padding: var(--s-4) var(--s-4) var(--s-4) 0; border-bottom: 1px solid var(--line); display: grid; gap: 4px; align-content: start; }
+  @media (min-width: 1100px) { .report > div + div { padding-left: var(--s-4); border-left: 1px solid var(--line); } }
+  .report dt { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 600; }
+  .report dd { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+  .mitra { margin-top: var(--s-5); }
+  .mitra a { color: var(--green-text); font-weight: 600; }
 </style>
 
 <script>
   import { rupiah } from '../lib/format.js';
-  let akad = 'zakat';
-  let n = 100000;
-  const go = document.getElementById('fast-go');
-  const sum = document.getElementById('fast-sum');
-  const sync = () => { go.href = `/bayar?akad=${akad}&nominal=${n}`; sum.textContent = rupiah(n); };
-  document.querySelectorAll('[data-akad]').forEach((b) => b.addEventListener('click', () => {
-    akad = b.dataset.akad;
-    document.querySelectorAll('[data-akad]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    sync();
-  }));
-  document.querySelectorAll('.fast-n [data-n]').forEach((b) => b.addEventListener('click', () => {
-    n = Number(b.dataset.n);
-    document.querySelectorAll('.fast-n [data-n]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    sync();
-  }));
+  const form = document.getElementById('give');
+  const sum = document.getElementById('give-sum');
+  form.addEventListener('change', () => { sum.textContent = rupiah(Number(form.elements.nominal.value)); });
 </script>

@@ -87,13 +87,13 @@ const paket = [
 </style>
 <script>
   import { update } from '../scripts/store.js';
-  import { toast } from '../scripts/shell.js';
+  import { toast, initForm, validateForm } from '../scripts/shell.js';
   const bind = (id, msg, save) => {
     const f = document.getElementById(id);
+    initForm(f);
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      const bad = [...f.querySelectorAll('[required]')].find((el) => !el.value.trim());
-      if (bad) { toast('Lengkapi isian yang wajib'); bad.focus(); return; }
+      if (!validateForm(f)) return;
       save && save(Object.fromEntries(new FormData(f)));
       f.reset(); toast(msg);
     });

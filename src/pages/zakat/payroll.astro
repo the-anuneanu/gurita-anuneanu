@@ -78,10 +78,10 @@ const steps = [
   f.gaji.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? Number(d).toLocaleString('id-ID') : ''; render(); });
   f.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!f.setuju.checked) { toast('Centang persetujuan terlebih dahulu'); return; }
+    if (!f.setuju.checked) { toast('Centang persetujuan pemotongan zakat untuk melanjutkan.'); return; }
     agreed = true;
     update((d) => (d.payroll = { nama: f.nama.value, unit: f.unit.value, gaji: gaji(), waktu: new Date().toISOString() }));
-    render(); toast('Zakat Payroll disetujui (simulasi)');
+    render(); toast('Persetujuan tersimpan. Baris zakat kini tampil di slip contoh.');
   });
   render();
 </script>

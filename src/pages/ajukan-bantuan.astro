@@ -21,7 +21,7 @@ import Icon from '../components/Icon.astro';
           <label class="field" style="margin-top:0"><span class="label">Fakultas dan prodi</span><input class="input" name="prodi" required /></label>
           <label class="field" style="margin-top:0"><span class="label">Nomor WhatsApp</span><input class="input" name="wa" required inputmode="tel" /></label>
         </div>
-        <label class="field"><span class="label">Ceritakan kondisi Anda</span><textarea class="textarea" name="cerita" required placeholder="Singkat saja: apa yang terjadi dan bantuan apa yang dibutuhkan."></textarea></label>
+        <label class="field"><span class="label">Ceritakan kondisi Anda</span><textarea class="textarea" name="cerita" required data-error="Ceritakan singkat kondisi Anda dan bantuan yang dibutuhkan." placeholder="Singkat saja: apa yang terjadi dan bantuan apa yang dibutuhkan."></textarea></label>
         <label class="field"><span class="label">Kebutuhan dana (perkiraan)</span><span class="input-money"><input class="input" name="dana" inputmode="numeric" /></span></label>
         <label class="field"><span class="label">Dokumen pendukung <span class="muted" style="font-weight:400">(KTM, SKTM, atau bukti musibah)</span></span><input class="input" type="file" name="dok" multiple accept="image/*,.pdf" /><span class="hint">Di prototipe, dokumen tidak diunggah ke mana pun.</span></label>
         <label class="check field"><input type="checkbox" name="setuju" required /><span class="small">Data yang saya isi benar dan saya bersedia diverifikasi atau disurvei.</span></label>
@@ -59,13 +59,13 @@ import Icon from '../components/Icon.astro';
 </style>
 <script>
   import { addBantuan } from '../scripts/store.js';
-  import { toast } from '../scripts/shell.js';
+  import { toast, initForm, validateForm } from '../scripts/shell.js';
   const f = document.getElementById('f');
+  initForm(f);
   f.elements.dana.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? Number(d).toLocaleString('id-ID') : ''; });
   f.addEventListener('submit', (e) => {
     e.preventDefault();
-    const bad = [...f.querySelectorAll('[required]')].find((el) => (el.type === 'checkbox' ? !el.checked : !el.value.trim()));
-    if (bad) { toast('Lengkapi isian yang wajib'); bad.focus(); return; }
+    if (!validateForm(f)) return;
     const v = Object.fromEntries(new FormData(f));
     delete v.dok;
     const rec = addBantuan({ ...v, dana: Number(String(v.dana || '').replace(/\D/g, '')) });
