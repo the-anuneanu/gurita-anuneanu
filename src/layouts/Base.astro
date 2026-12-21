@@ -9,7 +9,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const active = nav ?? (
   path === '/' ? 'beranda' :
   path.startsWith('/zakat') ? 'zakat' :
-  path.startsWith('/infak') || path.startsWith('/sedekah') ? 'infak' :
+  path.startsWith('/infak') ? 'infak' :
+  path.startsWith('/sedekah') ? 'sedekah' :
   path.startsWith('/wakaf') ? 'wakaf' :
   path.startsWith('/bersama') || path.startsWith('/kemitraan') ? 'bersama' :
   path.startsWith('/laporan') ? 'laporan' :
@@ -18,14 +19,14 @@ const active = nav ?? (
   path.startsWith('/program') ? 'program' : ''
 );
 const desk = [
-  { id: 'zakat', href: '/zakat', label: 'Zakat' },
-  { id: 'infak', href: '/infak', label: 'Infak & Sedekah' },
-  { id: 'wakaf', href: '/wakaf', label: 'Wakaf' },
   { id: 'bersama', href: '/bersama', label: 'Bersama UNINUS' },
+  { id: 'zakat', href: '/zakat', label: 'Zakat' },
+  { id: 'infak', href: '/infak', label: 'Infak' },
+  { id: 'sedekah', href: '/sedekah', label: 'Sedekah' },
+  { id: 'wakaf', href: '/wakaf', label: 'Wakaf' },
   { id: 'laporan', href: '/laporan', label: 'Laporan' },
-  { id: 'tentang', href: '/tentang', label: 'Tentang' },
 ];
-const programActive = ['program', 'zakat', 'infak', 'wakaf', 'bersama'].includes(active);
+const programActive = ['program', 'zakat', 'infak', 'sedekah', 'wakaf', 'bersama'].includes(active);
 ---
 <!doctype html>
 <html lang="id">
