@@ -1,240 +1,290 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import InitiativeCard from '../components/InitiativeCard.astro';
-import pilar from '../data/pilar.json';
+import Frame from '../components/Frame.astro';
+import QuickGive from '../components/QuickGive.astro';
 import programs from '../data/programs.json';
 import inisiatif from '../data/inisiatif.json';
 import laporan from '../data/laporan.json';
 import cerita from '../data/cerita.json';
-import { rupiah, angka, sisaHari } from '../lib/format.js';
+import { rupiah, singkat, persen, sisaHari, tanggalPendek, angka } from '../lib/format.js';
 
-const byslug = Object.fromEntries(programs.map((p) => [p.slug, p]));
+const P = Object.fromEntries(programs.map((p) => [p.slug, p]));
+const aktif = inisiatif.filter((i) => sisaHari(i.tenggat) > 0);
+// Headline: inisiatif paling mendesak dengan progres tertinggi.
+const headline = [...aktif].sort((a, b) => sisaHari(a.tenggat) - sisaHari(b.tenggat))[0];
+const bersamaLain = aktif.filter((i) => i.slug !== headline.slug);
+const kabar = inisiatif.flatMap((i) => i.kabar.map((k) => ({ ...k, slug: i.slug, judul: i.judul }))).sort((a, b) => b.t.localeCompare(a.t)).slice(0, 5);
+const populer = [...programs].filter((p) => !p.umum).sort((a, b) => (b.kontributor || b.penerima || 0) - (a.kontributor || a.penerima || 0)).slice(0, 5);
 const totalPenerima = laporan.salurProgram.reduce((a, b) => a + b.penerima, 0);
-const top = [...laporan.salurProgram].sort((a, b) => b.n - a.n).slice(0, 5);
-const maxTop = top[0].n;
-const segera = [...inisiatif].filter((i) => sisaHari(i.tenggat) > 0).sort((a, b) => sisaHari(a.tenggat) - sisaHari(b.tenggat)).slice(0, 3);
-const rutin = [
-  { slug: 'one-student-one-coin', n: 2000, per: 'per minggu', siapa: 'Mahasiswa' },
-  { slug: 'jumat-berkah', n: 10000, per: 'setiap Jumat', siapa: 'Semua' },
-  { slug: 'wakaf-mahasiswa', n: 10000, per: 'per bulan', siapa: 'Mahasiswa' },
-  { slug: 'alumni-giving', n: 50000, per: 'per bulan, mulai', siapa: 'Alumni' },
-  { slug: 'wakaf-100k-dosen', n: 100000, per: 'per bulan', siapa: 'Dosen' },
+
+const amountsOf = (p) => {
+  const base = p.satuan.map((u) => u.n).filter((n) => n >= 2000).slice(0, 3);
+  return base.length >= 2 ? base : [50000, 100000, 250000];
+};
+const insAmounts = (i) => (i.unit ? [i.unit.harga, i.unit.harga * 2, i.unit.harga * 5] : [50000, 100000, 250000]);
+
+const kanal = [
+  { id: 'infak', nama: 'Program Infak', lead: 'Kontribusi terencana untuk pendidikan, dakwah, dan pembangunan.', items: programs.filter((p) => p.pilar === 'infak') },
+  { id: 'wakaf', nama: 'Program Wakaf', lead: 'Investasi sosial: pokoknya tetap, manfaatnya terus mengalir.', items: programs.filter((p) => p.pilar === 'wakaf') },
+  { id: 'sedekah', nama: 'Program Sedekah', lead: 'Respons cepat untuk persoalan sosial dan kemanusiaan.', items: programs.filter((p) => p.pilar === 'sedekah') },
+  { id: 'zakat', nama: 'Program Zakat', lead: 'Tunaikan kewajiban, tuntaskan kebutuhan mustahik hari ini.', items: programs.filter((p) => p.pilar === 'zakat') },
 ];
-const c = cerita[0];
-const hrefPilar = { zakat: '/zakat', infak: '/infak', sedekah: '/sedekah', wakaf: '/wakaf', bersama: '/bersama' };
+const ikon = (i) => (i.akad === 'wakaf' ? 'chair' : i.akad === 'sedekah' ? 'cloud-rain' : 'users-three');
+const jenisLabel = { lembaga: 'Lembaga', alumni: 'Alumni', pribadi: 'Pribadi', kemitraan: 'Kemitraan' };
 ---
 <Base>
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow">Laporan {laporan.periode} · data contoh</p>
-        <h1 class="hero-title serif">
-          <span class="hero-num num">{rupiah(laporan.tersalur)}</span> dukungan filantropi tersalur bulan lalu, menjangkau {angka(totalPenerima)} penerima manfaat.
-        </h1>
-        <p class="lead">Zakat, infak, sedekah, dan wakaf sivitas akademika UNINUS dihimpun untuk beasiswa, pemberdayaan, dan dana abadi pendidikan. Setiap rupiah dicatat per akad dan dilaporkan terbuka.</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" href="/bayar?akad=zakat">Tunaikan Zakat <Icon name="arrow-right" size={18} /></a>
-          <a class="btn btn-outline" href="/kalkulator"><Icon name="calculator" size={18} /> Hitung zakat saya</a>
+  <nav class="kanal-bar" aria-label="Kanal">
+    <div class="wrap kanal-inner">
+      <a href="#bersama">Bersama UNINUS</a>
+      <a href="#infak">Infak</a>
+      <a href="#wakaf">Wakaf</a>
+      <a href="#sedekah">Sedekah</a>
+      <a href="#zakat">Zakat</a>
+      <a href="/kalkulator" class="kanal-tool"><Icon name="calculator" size={16} />Kalkulator zakat</a>
+    </div>
+  </nav>
+
+  <div class="wrap ticker" aria-label="Kabar terbaru">
+    <span class="ticker-label">Kabar terbaru</span>
+    <ul class="ticker-list">
+      {kabar.map((k) => <li><a href={`/bersama/${k.slug}`}><span class="num muted">{tanggalPendek(k.t)}</span> {k.isi}</a></li>)}
+    </ul>
+  </div>
+
+  <section class="wrap top">
+    <article class="headline">
+      <a href={`/bersama/${headline.slug}`} class="cover-link" aria-label={headline.judul}></a>
+      <Frame icon={ikon(headline)} ratio="16 / 9" />
+      <div class="hl-body">
+        <p class="cat"><span>Bersama UNINUS</span> · {sisaHari(headline.tenggat)} hari lagi</p>
+        <h1 class="hl-title serif">{headline.judul}</h1>
+        <p class="hl-lead">{headline.ringkas}</p>
+        <div class="progress" style="margin-top:14px"><i style={`width:${persen(headline.terkumpul, headline.target)}%`}></i></div>
+        <p class="small hl-meta"><strong class="num">{rupiah(headline.terkumpul)}</strong> <span class="muted">dari {rupiah(headline.target)} · {angka(headline.kontributor)} kontributor</span></p>
+        <QuickGive href={`/bayar?inisiatif=${headline.slug}`} amounts={insAmounts(headline)} size="md" />
+      </div>
+    </article>
+
+    <aside class="side">
+      <div class="widget fast card">
+        <p class="w-title">Tunaikan sekarang</p>
+        <div class="fast-akad" role="tablist" aria-label="Akad">
+          <button role="tab" aria-selected="true" data-akad="zakat">Zakat</button>
+          <button role="tab" aria-selected="false" data-akad="infak">Infak</button>
+          <button role="tab" aria-selected="false" data-akad="sedekah">Sedekah</button>
+          <button role="tab" aria-selected="false" data-akad="wakaf">Wakaf</button>
         </div>
-        <dl class="hero-stats">
-          <div><dt class="stat-label">Mustahik terdaftar</dt><dd class="stat-num">{laporan.penerima}</dd></div>
-          <div><dt class="stat-label">Mahasiswa penerima beasiswa</dt><dd class="stat-num">{laporan.beasiswa}</dd></div>
-          <div><dt class="stat-label">UMKM binaan</dt><dd class="stat-num">{laporan.umkm}</dd></div>
-        </dl>
+        <div class="fast-n">
+          {[50000, 100000, 250000, 500000].map((n, k) => <button type="button" class="chip num" data-n={n} aria-pressed={k === 1 ? 'true' : 'false'}>{rupiah(n)}</button>)}
+        </div>
+        <a class="btn btn-primary btn-block" id="fast-go" href="/bayar?akad=zakat&nominal=100000">Lanjut bayar</a>
+        <a class="xs muted" href="/kalkulator" style="display:block;margin-top:8px">Belum tahu besar zakat Anda? Hitung dulu.</a>
       </div>
 
-      <aside class="flow card" aria-labelledby="flow-title">
-        <div class="flow-head">
-          <h2 id="flow-title" class="h3">Ke mana dukungan mengalir</h2>
-          <span class="xs muted">{laporan.periode}</span>
-        </div>
-        <ol class="flow-list">
-          {top.map((t) => (
+      <div class="widget">
+        <p class="w-title">Paling banyak didukung</p>
+        <ol class="rank">
+          {populer.map((p, k) => (
             <li>
-              <div class="flow-row">
-                <a href={`/program/${t.program}`}>{byslug[t.program].nama}</a>
-                <span class="num small">{rupiah(t.n)}</span>
+              <span class="rank-n serif num">{k + 1}</span>
+              <div>
+                <a href={`/program/${p.slug}`} class="rank-t">{p.nama}</a>
+                <p class="xs muted">{p.kontributor ? `${angka(p.kontributor)} kontributor` : `${angka(p.penerima)} penerima`} · <a href={`/bayar?program=${p.slug}&nominal=${amountsOf(p)[0]}`} class="rank-go">{singkat(amountsOf(p)[0])}</a></p>
               </div>
-              <div class="flow-bar"><i style={`width:${(t.n / maxTop) * 100}%`}></i></div>
-              <p class="xs muted">{angka(t.penerima)} penerima</p>
             </li>
           ))}
         </ol>
-        <a href="/laporan" class="link-more">Lihat laporan lengkap <Icon name="arrow-right" size={16} /></a>
-      </aside>
-    </div>
+      </div>
+    </aside>
   </section>
 
-  <section class="section">
-    <div class="wrap">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Lima pintu kebaikan</p>
-          <h2 class="h2" style="margin-top:8px">Pilih cara Anda berpartisipasi</h2>
-        </div>
-      </div>
-      <ol class="doors">
-        {pilar.map((p, idx) => (
-          <li>
-            <a href={hrefPilar[p.id]} class="door">
-              <span class="door-n num">0{idx + 1}</span>
-              <span class={`door-ico ${p.id}`}><Icon name={p.icon} size={24} /></span>
-              <span class="door-text">
-                <span class="door-name serif">{p.nama}</span>
-                <span class="door-line muted">{p.kalimat}</span>
-              </span>
-              <span class="tag door-tag hide-mobile">{p.fokus}</span>
-              <Icon name="arrow-right" size={20} class="door-arrow" />
-            </a>
-          </li>
-        ))}
-      </ol>
+  <section class="wrap chan" id="bersama">
+    <header class="chan-head">
+      <h2 class="chan-title serif">Bersama UNINUS</h2>
+      <p class="muted small chan-lead">Inisiatif kolaborasi sosial dengan target dan tenggat.</p>
+      <a href="/bersama" class="link-more">Semua <Icon name="arrow-right" size={16} /></a>
+    </header>
+    <div class="chan-grid three">
+      {bersamaLain.slice(0, 3).map((i) => (
+        <article class="tile">
+          <a href={`/bersama/${i.slug}`} class="cover-link" aria-label={i.judul}></a>
+          <Frame icon={ikon(i)} ratio="16 / 10" />
+          <p class="cat"><span>{jenisLabel[i.jenis]}</span> · {sisaHari(i.tenggat)} hari lagi</p>
+          <h3 class="tile-title">{i.judul}</h3>
+          <div class="progress"><i style={`width:${persen(i.terkumpul, i.target)}%`}></i></div>
+          <p class="xs muted num">{singkat(i.terkumpul)} dari {singkat(i.target)} · {angka(i.kontributor)} kontributor</p>
+          <QuickGive href={`/bayar?inisiatif=${i.slug}`} amounts={insAmounts(i)} />
+        </article>
+      ))}
     </div>
-  </section>
-
-  <section class="section">
-    <div class="wrap">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Bersama UNINUS</p>
-          <h2 class="h2" style="margin-top:8px">Inisiatif yang mendekati tenggat</h2>
-        </div>
-        <a href="/bersama" class="link-more hide-mobile">Semua inisiatif <Icon name="arrow-right" size={16} /></a>
-      </div>
-      <div class="scroller">
-        {segera.map((i) => <InitiativeCard i={i} />)}
-      </div>
-      <a href="/bersama" class="link-more hide-desktop" style="margin-top:16px">Semua inisiatif <Icon name="arrow-right" size={16} /></a>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="wrap berkelanjutan">
-      <div>
-        <p class="eyebrow">Gerakan Berbagi Berkelanjutan</p>
-        <h2 class="h2" style="margin-top:8px">Kebaikan kecil yang rutin, dampak yang tidak putus.</h2>
-        <p class="lead" style="margin-top:12px">5.000 mahasiswa × Rp2.000 × 40 minggu kuliah = Rp400 juta per tahun untuk beasiswa silang antarmahasiswa. Pilih komitmen yang sesuai, berhenti kapan saja dari Kebaikanku.</p>
-      </div>
-      <ul class="rutin card">
-        {rutin.map((r) => (
-          <li>
-            <div>
-              <p class="rutin-name">{byslug[r.slug].nama}</p>
-              <p class="xs muted">{r.siapa}</p>
-            </div>
-            <p class="rutin-n"><strong class="num">{rupiah(r.n)}</strong><span class="xs muted"> {r.per}</span></p>
-            <a class="btn btn-outline btn-sm" href={`/bayar?program=${r.slug}&nominal=${r.n}&rutin=1`} aria-label={`Mulai ${byslug[r.slug].nama}`}>Mulai</a>
-          </li>
-        ))}
+    {bersamaLain.length > 3 && (
+      <ul class="headlines">
+        {bersamaLain.slice(3).map((i) => <li><a href={`/bersama/${i.slug}`}><span class="cat"><span>{jenisLabel[i.jenis]}</span></span> {i.judul}</a><span class="xs muted num">{persen(i.terkumpul, i.target)}%</span></li>)}
+        <li><a href="/bersama/ajukan"><span class="cat"><span>Ajukan</span></span> Buat inisiatif Anda sendiri untuk program resmi</a><Icon name="arrow-right" size={16} /></li>
       </ul>
-    </div>
+    )}
   </section>
 
-  <section class="section story-sec">
-    <div class="wrap">
-      <p class="eyebrow">Cerita dampak</p>
-      <h2 class="h2 story-title">{c.judul}</h2>
-      <div class="story-grid">
-        <div><p class="story-step">Masalah</p><p>{c.masalah}</p></div>
-        <div><p class="story-step">Solusi</p><p>{c.solusi}</p></div>
-        <div><p class="story-step">Dampak</p><p>{c.dampak}</p></div>
-        <div class="story-cta">
-          <p class="story-step">Ajakan</p>
-          <p>Jadilah bagian dari rantai manfaat berikutnya melalui {byslug[c.program].nama}.</p>
-          <a class="btn btn-primary btn-sm" href={`/program/${c.program}`} style="margin-top:14px">Lihat program</a>
+  {kanal.map((c, ci) => {
+    const [lead, ...rest] = c.items;
+    return (
+      <section class="wrap chan" id={c.id}>
+        <header class="chan-head">
+          <h2 class="chan-title serif">{c.nama}</h2>
+          <p class="muted small chan-lead">{c.lead}</p>
+          <a href={`/${c.id}`} class="link-more">Semua <Icon name="arrow-right" size={16} /></a>
+        </header>
+        <div class={`chan-grid split ${ci % 2 ? 'flip' : ''}`}>
+          <article class="tile big">
+            <a href={`/program/${lead.slug}`} class="cover-link" aria-label={lead.nama}></a>
+            <Frame icon={lead.icon} ratio="16 / 10" />
+            <p class="cat"><span>{c.nama.replace('Program ', '')}</span>{lead.rutin ? ' · bisa rutin' : ''}{lead.zakat ? ' · bisa dengan zakat' : ''}</p>
+            <h3 class="tile-title big serif">{lead.nama}</h3>
+            <p class="muted small">{lead.ringkas}</p>
+            <QuickGive href={`/bayar?program=${lead.slug}`} amounts={amountsOf(lead)} />
+          </article>
+          <ul class="minis">
+            {rest.slice(0, 4).map((p) => (
+              <li class="mini">
+                <a href={`/program/${p.slug}`} class="cover-link" aria-label={p.nama}></a>
+                <Frame icon={p.icon} ratio="1 / 1" label="Foto" class="mini-thumb" />
+                <div class="mini-body">
+                  <h3 class="mini-title">{p.nama}</h3>
+                  <p class="xs muted mini-sum">{p.ringkas}</p>
+                  <QuickGive href={`/bayar?program=${p.slug}`} amounts={amountsOf(p).slice(0, 2)} />
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
-      <p class="xs muted" style="margin-top:20px">{c.catatan} <a href="/cerita">Cerita lainnya</a></p>
-    </div>
-  </section>
+        {c.id === 'zakat' && (
+          <div class="zakat-tools">
+            <a href="/kalkulator" class="ztool"><Icon name="calculator" size={22} /><span><strong>Kalkulator zakat</strong><span class="xs muted">Nisab penghasilan 2026: Rp7.640.144 per bulan</span></span></a>
+            <a href="/zakat/payroll" class="ztool"><Icon name="briefcase" size={22} /><span><strong>Zakat Payroll</strong><span class="xs muted">Untuk dosen dan tendik, potong otomatis</span></span></a>
+          </div>
+        )}
+      </section>
+    );
+  })}
 
-  <section class="section">
-    <div class="wrap grid grid-2">
-      <a href="/kalkulator" class="tool card card-pad">
-        <Icon name="calculator" size={28} />
-        <h3 class="h3">Kalkulator zakat</h3>
-        <p class="muted small">Penghasilan, mal, emas, perdagangan, fitrah, dan fidyah. Nisab penghasilan 2026 mengikuti ketetapan BAZNAS: Rp7.640.144 per bulan.</p>
-        <span class="link-more">Hitung sekarang <Icon name="arrow-right" size={16} /></span>
-      </a>
-      <a href="/zakat/payroll" class="tool card card-pad">
-        <Icon name="briefcase" size={28} />
-        <h3 class="h3">Zakat Payroll untuk dosen dan tendik</h3>
-        <p class="muted small">"Satu Klik, Tunaikan Zakat": setujui sekali, zakat penghasilan dipotong otomatis setiap bulan lengkap dengan bukti setor.</p>
-        <span class="link-more">Lihat alurnya <Icon name="arrow-right" size={16} /></span>
-      </a>
+  <section class="wrap strip">
+    <div class="strip-item">
+      <p class="cat"><span>Laporan {laporan.periode}</span></p>
+      <p class="strip-num serif num">{rupiah(laporan.tersalur)}</p>
+      <p class="small muted">tersalur kepada {angka(totalPenerima)} penerima manfaat · data contoh</p>
+      <a href="/laporan" class="link-more">Lihat laporan <Icon name="arrow-right" size={16} /></a>
     </div>
-  </section>
-
-  <section class="mitra-band">
-    <div class="wrap mitra-inner">
-      <div>
-        <p class="eyebrow" style="color:inherit;opacity:.75">Kemitraan Strategis</p>
-        <h2 class="h2" style="margin-top:8px">Bangun dampak bersama melalui Skema Pendanaan Bersama.</h2>
-        <p style="margin-top:10px;opacity:.85;max-width:56ch">Untuk korporasi, BUMN/BUMD, dan lembaga yang ingin menyalurkan CSR ke beasiswa dan pemberdayaan UMKM yang terukur.</p>
-      </div>
-      <a href="/kemitraan" class="btn btn-gold">Jadi Mitra Strategis <Icon name="arrow-right" size={18} /></a>
+    <div class="strip-item">
+      <p class="cat"><span>Cerita dampak</span></p>
+      <a href={`/cerita#${cerita[0].slug}`} class="strip-story serif">{cerita[0].judul}</a>
+      <p class="xs muted">{cerita[0].catatan}</p>
+    </div>
+    <div class="strip-item">
+      <p class="cat"><span>Kemitraan Strategis</span></p>
+      <p class="strip-story serif">Bangun dampak bersama melalui Skema Pendanaan Bersama.</p>
+      <a href="/kemitraan" class="link-more">Jadi Mitra Strategis <Icon name="arrow-right" size={16} /></a>
     </div>
   </section>
 </Base>
 
 <style>
-  .hero { padding: 36px 0 48px; border-bottom: 1px solid var(--line); }
-  .hero-grid { display: grid; gap: 32px; }
-  @media (min-width: 980px) { .hero { padding: 72px 0; } .hero-grid { grid-template-columns: 1.35fr 1fr; gap: 56px; align-items: start; } }
-  .hero-title { font-size: clamp(1.85rem, 4.4vw, 3rem); font-weight: 500; line-height: 1.15; letter-spacing: -0.015em; margin: 14px 0 18px; }
-  .hero-num { font-weight: 700; color: var(--green-text); white-space: nowrap; }
-  .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-  .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 32px 0 0; padding-top: 24px; border-top: 1px solid var(--line); }
-  .hero-stats div { display: flex; flex-direction: column-reverse; justify-content: start; }
-  .hero-stats dd { margin: 0; }
+  .kanal-bar { border-bottom: 1px solid var(--line); background: var(--surface); }
+  .kanal-inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .kanal-inner a { flex: none; padding: 12px 12px; font-weight: 650; font-size: 0.88rem; text-decoration: none; color: var(--ink-2); border-bottom: 2px solid transparent; }
+  .kanal-inner a:hover { color: var(--ink); border-bottom-color: var(--gold); }
+  .kanal-tool { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--green-text) !important; }
 
-  .flow { padding: 22px; }
-  .flow-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
-  .flow-list { list-style: none; display: grid; gap: 14px; margin-bottom: 18px; }
-  .flow-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.9rem; }
-  .flow-row a { font-weight: 600; text-decoration: none; }
-  .flow-row a:hover { text-decoration: underline; }
-  .flow-bar { height: 6px; background: var(--sunken); border-radius: 999px; margin: 6px 0 4px; overflow: hidden; }
-  .flow-bar i { display: block; height: 100%; background: var(--green); border-radius: 999px; animation: fill .9s cubic-bezier(.2,.7,.2,1) both; transform-origin: left; }
+  .ticker { display: flex; align-items: center; gap: 14px; padding-top: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .ticker-label { flex: none; font-size: 0.7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--on-green); background: var(--green); padding: 4px 8px; border-radius: 4px; }
+  .ticker-list { list-style: none; display: flex; gap: 28px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font-size: 0.88rem; }
+  .ticker-list a { text-decoration: none; }
+  .ticker-list a:hover { text-decoration: underline; }
 
-  .doors { list-style: none; border-top: 1px solid var(--line); }
-  .door { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 16px; padding: 18px 4px; border-bottom: 1px solid var(--line); text-decoration: none; transition: background-color .15s; }
-  @media (min-width: 900px) { .door { grid-template-columns: 40px 48px 1fr auto auto; gap: 24px; padding: 22px 8px; } }
-  .door:hover { background: var(--surface); }
-  .door:hover .door-arrow { transform: translateX(4px); color: var(--ink); }
-  .door-n { font-size: 0.8rem; color: var(--ink-3); font-weight: 600; }
-  .door-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--sunken); color: var(--ink-2); }
-  .door-ico.zakat { background: var(--green-tint); color: var(--green-text); }
-  .door-ico.wakaf { background: var(--gold-tint); color: var(--gold-text); }
-  .door-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .door-name { font-size: 1.3rem; font-weight: 600; }
-  .door-line { font-size: 0.9rem; }
-  .door-arrow { color: var(--ink-3); transition: transform .15s; }
-  @media (max-width: 899px) { .door-n { display: none; } .door { grid-template-columns: auto 1fr auto; } }
+  .top { display: grid; gap: 28px; padding-top: 24px; padding-bottom: 32px; }
+  @media (min-width: 980px) { .top { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; padding-top: 32px; } }
+  .headline { position: relative; display: grid; gap: 18px; }
+  @media (min-width: 720px) { .headline { grid-template-columns: 1.15fr 1fr; align-items: center; gap: 28px; } }
+  .hl-title { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; margin: 8px 0 10px; }
+  .headline:hover .hl-title, .tile:hover .tile-title, .mini:hover .mini-title { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .hl-lead { color: var(--ink-2); }
+  .hl-meta { margin: 8px 0 16px; }
+  .cover-link { position: absolute; inset: 0; z-index: 1; }
 
-  .berkelanjutan { display: grid; gap: 28px; }
-  @media (min-width: 980px) { .berkelanjutan { grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; } }
-  .rutin { list-style: none; padding: 6px 18px; }
-  .rutin li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .rutin li:last-child { border-bottom: 0; }
-  .rutin-name { font-weight: 650; }
-  .rutin-n { text-align: right; line-height: 1.3; }
-  .rutin-n span { display: block; }
+  .cat { font-size: 0.75rem; font-weight: 600; color: var(--ink-3); letter-spacing: .02em; }
+  .cat span { color: var(--gold-text); text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
 
-  .story-sec { background: var(--surface); }
-  .story-title { margin: 10px 0 28px; max-width: 26ch; font-weight: 500; }
-  .story-grid { display: grid; gap: 24px; }
-  @media (min-width: 900px) { .story-grid { grid-template-columns: repeat(4, 1fr); gap: 0; } .story-grid > div { padding: 0 24px; border-left: 1px solid var(--line); } .story-grid > div:first-child { padding-left: 0; border-left: 0; } }
-  .story-step { font-size: 0.75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-text); margin-bottom: 8px; }
-  .story-cta { }
+  .side { display: grid; gap: 20px; align-content: start; }
+  .widget { padding: 0; }
+  .widget.card { padding: 18px; }
+  .w-title { font-size: 0.75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding-bottom: 10px; border-bottom: 2px solid var(--ink); margin-bottom: 12px; }
+  .fast-akad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; }
+  .fast-akad button { border: 0; background: transparent; min-height: 36px; border-radius: 7px; font-weight: 650; font-size: 0.82rem; color: var(--ink-2); cursor: pointer; }
+  .fast-akad button[aria-selected='true'] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+  .fast-n { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 12px; }
+  .fast-n .chip { min-height: 42px; text-align: center; padding: 8px; }
+  .rank { list-style: none; display: grid; }
+  .rank li { display: grid; grid-template-columns: 32px 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .rank-n { font-size: 1.5rem; font-weight: 600; color: var(--gold-text); line-height: 1; }
+  .rank-t { font-weight: 650; font-size: 0.92rem; text-decoration: none; line-height: 1.3; }
+  .rank-t:hover { text-decoration: underline; }
+  .rank-go { color: var(--green-text); font-weight: 700; }
 
-  .tool { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; transition: border-color .15s; }
-  .tool:hover { border-color: var(--line-2); }
-  .tool > svg { color: var(--green-text); }
+  .chan { padding-top: 28px; padding-bottom: 32px; border-top: 1px solid var(--line); }
+  .chan-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding-top: 4px; margin-bottom: 20px; border-top: 3px solid var(--ink); padding-top: 12px; }
+  .chan-title { font-size: 1.6rem; font-weight: 600; }
+  .chan-lead { flex: 1 1 260px; }
+  .chan-grid.three { display: grid; grid-auto-flow: column; grid-auto-columns: 82%; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+  .chan-grid.three > * { scroll-snap-align: start; min-width: 0; }
+  @media (min-width: 720px) { .chan-grid.three { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, 1fr); gap: 24px; overflow: visible; } }
+  .tile { position: relative; display: flex; flex-direction: column; gap: 8px; }
+  .tile-title { font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+  .tile-title.big { font-size: clamp(1.4rem, 2.6vw, 1.8rem); font-weight: 600; }
+  .tile :global(.qg) { margin-top: 6px; }
+  .headlines { list-style: none; margin-top: 20px; border-top: 1px solid var(--line); }
+  .headlines li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .headlines a { text-decoration: none; font-weight: 650; }
+  .headlines a:hover { text-decoration: underline; }
 
-  .mitra-band { background: #0f3d29; color: #f1efe7; padding: 48px 0; margin-top: 0; }
-  :root[data-theme='dark'] .mitra-band { background: #12261d; }
-  .mitra-inner { display: grid; gap: 24px; align-items: center; }
-  @media (min-width: 900px) { .mitra-inner { grid-template-columns: 1fr auto; } }
+  .chan-grid.split { display: grid; gap: 24px; }
+  @media (min-width: 900px) { .chan-grid.split { grid-template-columns: 1.1fr 1fr; gap: 36px; } .chan-grid.split.flip .big { order: 2; } }
+  .minis { list-style: none; display: grid; align-content: start; }
+  .mini { position: relative; display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .mini:first-child { padding-top: 0; }
+  :global(.mini-thumb) { border-radius: 8px; }
+  :global(.mini-thumb span) { display: none; }
+  .mini-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .mini-title { font-size: 0.98rem; font-weight: 700; line-height: 1.3; }
+  .mini-sum { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+
+  .zakat-tools { display: grid; gap: 12px; margin-top: 20px; }
+  @media (min-width: 720px) { .zakat-tools { grid-template-columns: 1fr 1fr; } }
+  .ztool { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--green-tint); text-decoration: none; }
+  .ztool > span { display: flex; flex-direction: column; }
+  .ztool :global(svg) { color: var(--green-text); flex: none; }
+
+  .strip { display: grid; gap: 0; border-top: 3px solid var(--ink); margin-top: 8px; }
+  @media (min-width: 900px) { .strip { grid-template-columns: repeat(3, 1fr); } .strip-item + .strip-item { border-left: 1px solid var(--line); } }
+  .strip-item { padding: 24px 20px 24px 0; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+  @media (min-width: 900px) { .strip-item { padding: 24px; border-bottom: 0; } .strip-item:first-child { padding-left: 0; } }
+  .strip-num { font-size: 2rem; font-weight: 600; color: var(--green-text); line-height: 1.1; }
+  .strip-story { font-size: 1.25rem; font-weight: 600; line-height: 1.3; text-decoration: none; }
+  a.strip-story:hover { text-decoration: underline; }
 </style>
+
+<script>
+  let akad = 'zakat';
+  let n = 100000;
+  const go = document.getElementById('fast-go');
+  const sync = () => { go.href = `/bayar?akad=${akad}&nominal=${n}`; };
+  document.querySelectorAll('[data-akad]').forEach((b) => b.addEventListener('click', () => {
+    akad = b.dataset.akad;
+    document.querySelectorAll('[data-akad]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    sync();
+  }));
+  document.querySelectorAll('.fast-n [data-n]').forEach((b) => b.addEventListener('click', () => {
+    n = Number(b.dataset.n);
+    document.querySelectorAll('.fast-n [data-n]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    sync();
+  }));
+</script>

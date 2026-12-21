@@ -1,0 +1,20 @@
+---
+// Tombol nominal cepat: satu ketukan langsung ke alur bayar dengan nominal terisi.
+import { singkat } from '../lib/format.js';
+interface Props { href: string; amounts: number[]; size?: 'sm' | 'md'; label?: string }
+const { href, amounts, size = 'sm', label = 'Nominal cepat' } = Astro.props;
+const sep = href.includes('?') ? '&' : '?';
+const short = (n: number) => singkat(n).replace(' rb', 'rb').replace(' jt', 'jt');
+---
+<div class={`qg qg-${size}`} role="group" aria-label={label}>
+  {amounts.map((n) => <a href={`${href}${sep}nominal=${n}`} class="qg-btn num">{short(n)}</a>)}
+  <a href={href} class="qg-btn qg-other">Lainnya</a>
+</div>
+<style>
+  .qg { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+  .qg-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 650; font-size: 0.82rem; text-decoration: none; color: var(--ink); transition: border-color .15s, background-color .15s; }
+  .qg-btn:hover { border-color: var(--green); background: var(--green-tint); color: var(--green-text); }
+  .qg-other { color: var(--ink-2); font-weight: 600; }
+  .qg-md .qg-btn { min-height: 42px; padding: 0 16px; font-size: 0.9rem; }
+  .qg-md .qg-btn:first-child { background: var(--green); border-color: var(--green); color: var(--on-green); }
+</style>
