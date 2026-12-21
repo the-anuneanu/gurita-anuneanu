@@ -12,7 +12,7 @@ const name = Object.fromEntries(programs.map((p) => [p.slug, p.nama]));
     <div class="wrap">
       {cerita.map((c) => (
         <article class="st" id={c.slug}>
-          <Frame ratio="4 / 3" />
+          <Frame foto={`cerita-${c.slug}`} ratio="4 / 3" />
           <div>
             <p class="eyebrow"><a href={`/program/${c.program}`}>{name[c.program]}</a></p>
             <h2 class="h2" style="margin:8px 0 18px;font-weight:500">{c.judul}</h2>

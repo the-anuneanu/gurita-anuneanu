@@ -34,7 +34,7 @@ const nominal = [500000, 250000, 1000000, 100000, 450000, 2000000, 50000, 300000
         <span class="avatar" aria-hidden="true">{i.inisiator.nama.charAt(0)}</span>
         <div><p class="small" style="font-weight:650">{i.inisiator.nama}</p><p class="xs muted">{i.inisiator.peran} · inisiator</p></div>
       </div>
-      <Frame icon={i.akad === 'wakaf' ? 'chair' : 'users-three'} ratio="16 / 9" />
+      <Frame foto={i.slug} eager icon={i.akad === 'wakaf' ? 'chair' : 'users-three'} ratio="16 / 9" />
 
       <section class="block">
         <h2 class="h3">Cerita</h2>

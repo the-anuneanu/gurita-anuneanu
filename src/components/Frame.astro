@@ -1,9 +1,31 @@
 ---
 import Icon from './Icon.astro';
-// Tempat foto dokumentasi asli. Sengaja polos: tidak ada ilustrasi pengganti.
-interface Props { icon?: string; label?: string; ratio?: string; class?: string }
-const { label = 'Foto dokumentasi', ratio = '4 / 3', class: cls = '' } = Astro.props;
+import foto from '../data/foto.json';
+/*
+  Foto program, inisiatif, atau cerita.
+  - `foto` adalah kunci di src/data/foto.json (biasanya slug). Berkasnya di public/foto/<kunci>-800.webp dan -1600.webp.
+  - Bila foto belum ada, tampil bingkai polos "Foto dokumentasi".
+  - Foto stok wajib bertanda ilustrasi: true agar tidak dianggap penerima manfaat sungguhan.
+*/
+interface Props { foto?: string; icon?: string; label?: string; ratio?: string; class?: string; eager?: boolean }
+const { foto: key, label = 'Foto dokumentasi', ratio = '4 / 3', class: cls = '', eager = false } = Astro.props;
+const f = key ? (foto as Record<string, { alt: string; credit?: string; ilustrasi?: boolean; pos?: string }>)[key] : undefined;
 ---
-<div class={`frame ${cls}`} style={`aspect-ratio:${ratio}`} role="img" aria-label={`Tempat ${label.toLowerCase()}`}>
-  <span><Icon name="image" size={16} />{label}</span>
-</div>
+{f ? (
+  <figure class={`frame photo ${cls}`} style={`aspect-ratio:${ratio}`}>
+    <img
+      src={`/foto/${key}-800.webp`}
+      srcset={`/foto/${key}-800.webp 800w, /foto/${key}-1600.webp 1600w`}
+      sizes="(min-width: 960px) 50vw, 100vw"
+      alt={f.alt}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      style={f.pos ? `object-position:${f.pos}` : undefined}
+    />
+    {f.ilustrasi && <figcaption title={f.credit ? `Foto: ${f.credit} (Unsplash)` : undefined}>Foto ilustrasi</figcaption>}
+  </figure>
+) : (
+  <div class={`frame ${cls}`} style={`aspect-ratio:${ratio}`} role="img" aria-label={`Tempat ${label.toLowerCase()}`}>
+    <span><Icon name="image" size={16} />{label}</span>
+  </div>
+)}

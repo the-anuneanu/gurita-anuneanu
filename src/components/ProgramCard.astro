@@ -8,7 +8,7 @@ const unit = p.satuan?.[p.satuan.length - 1];
 ---
 <article class="pcard card">
   <a href={`/program/${p.slug}`} class="pcard-link" aria-label={p.nama}></a>
-  {!compact && <Frame icon={p.icon} />}
+  {!compact && <Frame foto={p.slug} icon={p.icon} />}
   <div class="pcard-body">
     <div class="pcard-tags">
       {p.zakat && <span class="tag tag-green"><Icon name="check" />Bisa dengan zakat</span>}

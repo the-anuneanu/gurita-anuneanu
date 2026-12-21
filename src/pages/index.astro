@@ -80,7 +80,7 @@ const unitText = (p) => {
       <article class="urgent">
         <p class="urgent-label"><Icon name="clock" size={16} />Perlu dukungan segera · berakhir {sisaHari(urgent.tenggat)} hari lagi</p>
         <a href={`/bersama/${urgent.slug}`} class="urgent-link">
-          <Frame ratio="16 / 9" />
+          <Frame foto={urgent.slug} eager ratio="16 / 9" />
           <h2 class="urgent-title">{urgent.judul}</h2>
         </a>
         <p class="muted small">{urgent.ringkas}</p>
@@ -117,7 +117,7 @@ const unitText = (p) => {
       {bersama.map((i) => (
         <article class="ins">
           <a href={`/bersama/${i.slug}`} class="ins-link">
-            <Frame ratio="16 / 9" />
+            <Frame foto={i.slug} ratio="16 / 9" />
             <p class="ins-meta xs"><span>{jenisLabel[i.jenis]}</span><span class="num">{sisaHari(i.tenggat)} hari lagi</span></p>
             <h3 class="ins-title">{i.judul}</h3>
           </a>
@@ -210,7 +210,7 @@ const unitText = (p) => {
       <div class="split wide-left">
         <article class="endow card">
           <a href={`/program/${endow.slug}`} class="endow-link">
-            <Frame ratio="16 / 9" />
+            <Frame foto={endow.slug} ratio="16 / 9" />
             <h3 class="endow-title serif">{endow.nama}</h3>
           </a>
           <p class="muted">{endow.ringkas}</p>

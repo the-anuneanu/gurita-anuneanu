@@ -10,7 +10,7 @@ const hari = sisaHari(i.tenggat);
 ---
 <article class="icard card">
   <a href={`/bersama/${i.slug}`} class="icard-link" aria-label={i.judul}></a>
-  <Frame icon={i.akad === 'wakaf' ? 'chair' : i.akad === 'sedekah' ? 'cloud-rain' : 'users-three'} ratio="16 / 9" />
+  <Frame foto={i.slug} icon={i.akad === 'wakaf' ? 'chair' : i.akad === 'sedekah' ? 'cloud-rain' : 'users-three'} ratio="16 / 9" />
   <div class="icard-body">
     <div class="icard-meta">
       <span class="tag">{jenisLabel}</span>
