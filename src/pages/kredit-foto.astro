@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import foto from '../data/foto.json';
+const list = Object.entries(foto as Record<string, { alt: string; credit?: string; profil?: string; halaman?: string; ilustrasi?: boolean }>);
+---
+<Base title="Kredit foto">
+  <PageHead title="Kredit foto" lead="Foto di prototipe ini adalah foto ilustrasi dari Unsplash (lisensi Unsplash, bebas dipakai). Orang dan tempat di foto tidak berkaitan dengan program atau penerima manfaat UNINUS. Foto akan diganti dengan dokumentasi asli." crumbs={[{ href: '/', label: 'Beranda' }]} />
+  <section class="section">
+    <div class="wrap">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Foto</th><th>Keterangan</th><th>Fotografer</th></tr></thead>
+          <tbody>
+            {list.map(([key, f]) => (
+              <tr>
+                <td style="width:96px"><img src={`/foto/${key}-800.webp`} alt="" width="88" height="56" loading="lazy" style="width:88px;height:56px;object-fit:cover;border-radius:4px" /></td>
+                <td>{f.alt}{f.halaman && <> · <a href={f.halaman} rel="noopener" target="_blank">sumber</a></>}</td>
+                <td>{f.profil ? <a href={f.profil} rel="noopener" target="_blank">{f.credit}</a> : f.credit}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</Base>

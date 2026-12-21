@@ -152,7 +152,8 @@ const unitText = (p) => {
         <p class="list-title">Program penyaluran zakat</p>
         <ul class="rows">
           {zakatList.map((p) => (
-            <li class="row">
+            <li class="row has-thumb">
+              <Frame foto={p.slug} ratio="1 / 1" class="row-thumb" />
               <div class="row-text">
                 <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
                 <p class="small muted">{p.ringkas}</p>
@@ -181,7 +182,8 @@ const unitText = (p) => {
           <p class="list-title">{g.nama}</p>
           <ul class="rows">
             {g.items.map((p) => (
-              <li class="row">
+              <li class="row has-thumb">
+                <Frame foto={p.slug} ratio="1 / 1" class="row-thumb" />
                 <div class="row-text">
                   <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
                   <p class="small muted">{p.ringkas}</p>
@@ -220,7 +222,8 @@ const unitText = (p) => {
         </article>
         <ul class="rows">
           {wakafLain.map((p) => (
-            <li class="row">
+            <li class="row has-thumb">
+              <Frame foto={p.slug} ratio="1 / 1" class="row-thumb" />
               <div class="row-text">
                 <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
                 <p class="xs muted num">{unitText(p)}{p.rutin ? ' · bisa rutin' : ''}</p>
@@ -320,6 +323,11 @@ const unitText = (p) => {
   .row { display: grid; gap: var(--s-3); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
   @media (min-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-5); } .row :global(.qg) { width: 210px; } }
   .row-text { display: grid; gap: 2px; min-width: 0; }
+  .row.has-thumb { grid-template-columns: 64px minmax(0, 1fr); column-gap: var(--s-4); }
+  .row.has-thumb > :global(.qg), .row.has-thumb > .row-btn { grid-column: 2; }
+  @media (min-width: 560px) { .row.has-thumb { grid-template-columns: 72px minmax(0, 1fr) auto; } .row.has-thumb > :global(.qg), .row.has-thumb > .row-btn { grid-column: 3; } }
+  .row :global(.row-thumb) { border-radius: var(--r-sm); align-self: start; }
+  .row :global(.row-thumb figcaption) { display: none; }
   .row-name { font-weight: 700; text-decoration: none; }
   .row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: 2px; }
   .row-btn { justify-self: start; min-width: 88px; }
