@@ -97,6 +97,23 @@ const salur = [...L.salurProgram].sort((a, b) => b.n - a.n);
   </section>
 
   <section class="section">
+    <div class="wrap">
+      <h2 class="h2">Dana Hibah Dosen</h2>
+      <p class="muted small" style="margin-top:6px;max-width:70ch">Untuk kenaikan jabatan fungsional, riset, dan peningkatan kapasitas dosen. Sumber: {L.hibahDosen.sumber}. Sudah termasuk dalam tabel penyaluran per program di atas.</p>
+      <div class="table-wrap" style="margin-top:16px">
+        <table class="table">
+          <thead><tr><th>Alokasi</th><th class="hide-mobile">Keterangan</th><th class="r">Dosen</th><th class="r">Tersalur</th></tr></thead>
+          <tbody>
+            {L.hibahDosen.alokasi.map((a) => <tr><td><strong>{a.nama}</strong></td><td class="hide-mobile muted">{a.ket}</td><td class="r">{a.dosen}</td><td class="r">{rupiah(a.n)}</td></tr>)}
+          </tbody>
+          <tfoot><tr><td><strong>Total {L.periode}</strong></td><td class="hide-mobile"></td><td class="r"><strong>{L.hibahDosen.dosen}</strong></td><td class="r"><strong>{rupiah(L.hibahDosen.tersalur)}</strong></td></tr></tfoot>
+        </table>
+      </div>
+      <p class="small muted" style="margin-top:12px">Sepanjang 2026: {rupiah(L.hibahDosen.tahunIni.tersalur)} untuk {L.hibahDosen.tahunIni.dosen} dosen. {L.hibahDosen.tahunIni.naikJabatan} dosen naik jabatan fungsional dan {L.hibahDosen.tahunIni.riset} riset didanai.</p>
+    </div>
+  </section>
+
+  <section class="section">
     <div class="wrap two">
       <div>
         <h2 class="h2">Sinergi Kontribusi</h2>

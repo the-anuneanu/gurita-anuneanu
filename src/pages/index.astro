@@ -251,6 +251,26 @@ const unitText = (p) => {
       <div><dt>Beasiswa berjalan</dt><dd class="num">{angka(laporan.beasiswa)} mahasiswa</dd><p class="xs muted">dari program Smart Scholarship dan Qur'an Scholarship</p></div>
       <div><dt>Pokok wakaf terkelola</dt><dd class="num">{rupiah(laporan.wakafTerkumpul)}</dd><p class="xs muted">tidak dibelanjakan, hanya hasilnya yang disalurkan</p></div>
     </dl>
+    <div class="hibah">
+      <div class="hibah-head">
+        <div>
+          <h3 class="h3">Dana Hibah Dosen</h3>
+          <p class="small muted">Mendukung kenaikan jabatan fungsional, riset, dan peningkatan kapasitas dosen. Sumber dana: {laporan.hibahDosen.sumber}.</p>
+        </div>
+        <p class="hibah-total"><span class="num">{rupiah(laporan.hibahDosen.tersalur)}</span><span class="xs muted">tersalur kepada {laporan.hibahDosen.dosen} dosen bulan ini</span></p>
+      </div>
+      <ul class="hibah-list">
+        {laporan.hibahDosen.alokasi.map((a) => (
+          <li>
+            <p class="hibah-name">{a.nama}</p>
+            <p class="xs muted">{a.ket}</p>
+            <div class="progress" aria-hidden="true"><i style={`width:${(a.n / laporan.hibahDosen.tersalur) * 100}%`}></i></div>
+            <p class="small num"><strong>{rupiah(a.n)}</strong> <span class="muted">· {a.dosen} dosen</span></p>
+          </li>
+        ))}
+      </ul>
+      <p class="xs muted hibah-foot">Sepanjang 2026: {singkat(laporan.hibahDosen.tahunIni.tersalur)} untuk {laporan.hibahDosen.tahunIni.dosen} dosen, {laporan.hibahDosen.tahunIni.naikJabatan} di antaranya naik jabatan fungsional dan {laporan.hibahDosen.tahunIni.riset} riset didanai. <a href="/program/dana-hibah-dosen">Dukung Dana Hibah Dosen</a></p>
+    </div>
     <p class="small muted mitra">Mewakili lembaga atau perusahaan? <a href="/kemitraan">Pelajari Skema Pendanaan Bersama untuk Kemitraan Strategis</a>.</p>
   </section>
 </Base>
@@ -347,6 +367,19 @@ const unitText = (p) => {
   .report dt { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 600; }
   .report dd { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
   .mitra { margin-top: var(--s-5); }
+  .hibah { margin-top: var(--s-5); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+  .hibah-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-4); }
+  .hibah-head > div { max-width: 60ch; display: grid; gap: 4px; }
+  .hibah-total { display: grid; text-align: right; }
+  .hibah-total .num { font-size: 1.5rem; font-weight: 700; }
+  @media (max-width: 559px) { .hibah-total { text-align: left; } }
+  .hibah-list { list-style: none; display: grid; gap: var(--s-4); }
+  @media (min-width: 720px) { .hibah-list { grid-template-columns: repeat(3, 1fr); gap: var(--s-5); } }
+  .hibah-list li { display: grid; gap: 6px; align-content: start; }
+  .hibah-name { font-weight: 700; }
+  @media (min-width: 720px) { .hibah-list li > .xs { min-height: 3em; } }
+  .hibah-foot { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--line); }
+  .hibah-foot a { color: var(--green-text); font-weight: 600; }
   .mitra a { color: var(--green-text); font-weight: 600; }
 </style>
 
