@@ -13,13 +13,15 @@ export const persen = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 
 
 const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 export const namaBulan = (i) => bulan[i];
+// Tanggal ditampilkan menurut WIB, di mana pun kode dijalankan (build di server UTC atau di browser).
+const wib = (iso) => new Date(new Date(iso + (iso.length === 10 ? 'T00:00:00+07:00' : '')).getTime() + 7 * 36e5);
 export const tanggal = (iso) => {
-  const d = new Date(iso + (iso.length === 10 ? 'T00:00:00+07:00' : ''));
-  return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
+  const d = wib(iso);
+  return `${d.getUTCDate()} ${bulan[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 };
 export const tanggalPendek = (iso) => {
-  const d = new Date(iso + (iso.length === 10 ? 'T00:00:00+07:00' : ''));
-  return `${d.getDate()} ${bulan[d.getMonth()].slice(0, 3)}`;
+  const d = wib(iso);
+  return `${d.getUTCDate()} ${bulan[d.getUTCMonth()].slice(0, 3)}`;
 };
 // Tanggal acuan prototipe, supaya angka "sisa hari" konsisten saat demo.
 export const HARI_INI = '2026-12-21';

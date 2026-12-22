@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import { jadwal, jam } from '../scripts/sholat.js';
 
 interface Props { title?: string; description?: string; nav?: string }
 const { title, description = 'UNINUS ZISWAF Center: tunaikan zakat, infak, sedekah, dan wakaf untuk pendidikan dan pemberdayaan umat. Satu Kebaikan, Seribu Manfaat.', nav } = Astro.props;
@@ -14,11 +15,15 @@ const active = nav ?? (
   path.startsWith('/wakaf') ? 'wakaf' :
   path.startsWith('/bersama') || path.startsWith('/kemitraan') ? 'bersama' :
   path.startsWith('/laporan') ? 'laporan' :
+  path.startsWith('/kabar') ? 'kabar' :
   path.startsWith('/kebaikanku') ? 'akun' :
   path.startsWith('/bayar') || path.startsWith('/kalkulator') || path.startsWith('/kuitansi') ? 'tunaikan' :
   path.startsWith('/program') ? 'program' : ''
 );
+const awal = jadwal(new Date());
+const waktu = [['subuh', 'Subuh'], ['terbit', 'Terbit'], ['dzuhur', 'Dzuhur'], ['ashar', 'Ashar'], ['maghrib', 'Maghrib'], ['isya', 'Isya']];
 const desk = [
+  { id: 'kabar', href: '/kabar', label: 'Kabar' },
   { id: 'bersama', href: '/bersama', label: 'Bersama UNINUS' },
   { id: 'zakat', href: '/zakat', label: 'Zakat' },
   { id: 'infak', href: '/infak', label: 'Infak' },
@@ -75,6 +80,15 @@ const programActive = ['program', 'zakat', 'infak', 'sedekah', 'wakaf', 'bersama
     </div>
   </header>
 
+  <section class="sholat" id="sholat" aria-label="Jadwal sholat hari ini untuk Bandung">
+    <div class="wrap sholat-in">
+      <p class="sholat-ket"><span data-tanggal class="hide-mobile"></span><span class="sholat-loc"><Icon name="map-pin" size={14} />Bandung</span></p>
+      <ul class="sholat-list">
+        {waktu.map(([k, l]) => <li data-w={k}><span>{l}</span><time>{jam(awal[k])}</time></li>)}
+      </ul>
+    </div>
+  </section>
+
   <main id="isi">
     <slot />
   </main>
@@ -123,7 +137,9 @@ const programActive = ['program', 'zakat', 'infak', 'sedekah', 'wakaf', 'bersama
 
   <script>
     import { initShell } from '../scripts/shell.js';
+    import { initSholat } from '../scripts/sholat.js';
     initShell();
+    initSholat();
   </script>
 </body>
 </html>
@@ -144,6 +160,22 @@ const programActive = ['program', 'zakat', 'infak', 'sedekah', 'wakaf', 'bersama
   .icon-btn:hover { background: var(--sunken); color: var(--ink); }
   :root[data-theme='dark'] .when-light, :root:not([data-theme='dark']) .when-dark { display: none; }
 
+  .sholat { border-bottom: 1px solid var(--line); background: var(--green-tint); }
+  .sholat-in { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 40px; }
+  .sholat-ket { display: flex; gap: var(--s-3); align-items: center; font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
+  .sholat-ket [data-tanggal] { font-weight: 650; color: var(--ink); }
+  .sholat-loc { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--green-text); }
+  .sholat-list { list-style: none; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .sholat-list li { display: flex; align-items: baseline; gap: 6px; padding: 4px 10px; border-radius: var(--r-xs); font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
+  .sholat-list time { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .sholat-list li.is-next { background: var(--green); color: var(--on-green); }
+  .sholat-list li.is-next time { color: var(--on-green); }
+  @media (max-width: 899px) {
+    .sholat-in { padding-top: 6px; padding-bottom: 6px; gap: var(--s-2); }
+    .sholat-ket { display: none; }
+    .sholat-list { width: 100%; justify-content: space-between; }
+    .sholat-list li { flex-direction: column; align-items: center; gap: 0; padding: 3px 6px; font-size: 0.72rem; }
+  }
   .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--line); }
   .bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 0.72rem; font-weight: 600; color: var(--ink-2); }
   .bottom-nav a[aria-current='page'] { color: var(--green-text); }

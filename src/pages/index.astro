@@ -7,120 +7,130 @@ import programs from '../data/programs.json';
 import inisiatif from '../data/inisiatif.json';
 import laporan from '../data/laporan.json';
 import zakat from '../data/zakat.json';
-import { rupiah, singkat, persen, sisaHari, angka } from '../lib/format.js';
+import kabar from '../data/kabar.json';
+import cerita from '../data/cerita.json';
+import { rupiah, singkat, persen, sisaHari, angka, tanggal, tanggalPendek } from '../lib/format.js';
 
 /*
-  Beranda disusun menurut cara orang memberi:
-  1) tahu mau memberi apa -> langsung bayar (panel atas),
-  2) ingin ikut gerakan bersama -> Bersama UNINUS,
-  3) menunaikan kewajiban -> Zakat (hitung dulu),
-  4) memberi sukarela -> Infak dan Sedekah,
-  5) memberi untuk jangka panjang -> Wakaf,
-  lalu bukti penyaluran.
+  Beranda format berita.
+  Kabar adalah pintu masuk; setiap kabar berujung pada tombol beramal untuk program atau inisiatif terkait.
+  Panel "Tunaikan sekarang" selalu terlihat di kolom samping (desktop) atau tepat setelah berita utama (ponsel).
 */
-const aktif = inisiatif.filter((i) => sisaHari(i.tenggat) > 0);
-const [urgent, ...lain] = [...aktif].sort((a, b) => sisaHari(a.tenggat) - sisaHari(b.tenggat));
-const bersama = lain.sort((a, b) => b.kontributor - a.kontributor).slice(0, 3);
-
-const by = (pilar) => programs.filter((p) => p.pilar === pilar);
-const amounts = (p, k = 2) => {
-  const a = p.satuan.map((u) => u.n).filter((n) => n >= 2000 && n <= 5000000).sort((x, y) => x - y);
-  const base = a.length ? a : [50000];
-  while (base.length < k) base.push(base[base.length - 1] * 2);
-  return base.slice(0, k);
-};
+const terbaru = [...kabar].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+const utama = kabar.find((k) => k.slug === 'paket-kuliah-tahap-pertama-banjir');
+const utamaIns = inisiatif.find((i) => i.slug === utama.inisiatif);
+const aktif = inisiatif.filter((i) => sisaHari(i.tenggat) > 0 && i.slug !== utamaIns.slug).sort((a, b) => sisaHari(a.tenggat) - sisaHari(b.tenggat)).slice(0, 3);
+// Sorotan tidak mengulang inisiatif yang sudah tampil di rubrik Bersama UNINUS
+const diRubrik = new Set(aktif.map((i) => i.slug));
+const sorotan = terbaru.filter((k) => k !== utama && !diRubrik.has(k.inisiatif)).slice(0, 3);
+const penyaluran = terbaru.filter((k) => !k.inisiatif && k !== utama && !sorotan.includes(k)).slice(0, 5);
 const insAmounts = (i) => (i.unit && i.unit.harga <= 500000 ? [i.unit.harga, i.unit.harga * 2, i.unit.harga * 5] : [50000, 100000, 250000]);
-const metaOf = (p) => (p.kontributor ? `${angka(p.kontributor)} kontributor` : p.penerima ? `${angka(p.penerima)} penerima manfaat` : '');
 const jenisLabel = { lembaga: 'Inisiatif lembaga', alumni: 'Inisiatif alumni', pribadi: 'Inisiatif pribadi', kemitraan: 'Kemitraan' };
+const firstAmount = (p) => (p.satuan.find((u) => u.n >= 2000) || p.satuan[0]).n;
 
-const zakatList = by('zakat').filter((p) => p.slug !== 'zakat-umum').slice(0, 4);
-const infak = by('infak');
-const sedekah = by('sedekah');
-const [endow, ...wakafLain] = by('wakaf');
+const kanal = [
+  { id: 'zakat', nama: 'Zakat', ket: 'Wajib, untuk delapan asnaf', items: ['zakat-umum', 'smart-scholarship', 'quran-scholarship', 'emergency-fund'] },
+  { id: 'infak', nama: 'Infak', ket: 'Sukarela, bisa rutin', items: ['alumni-giving', 'dana-hibah-dosen', 'one-student-one-coin', 'dakwah-pembangunan'] },
+  { id: 'sedekah', nama: 'Sedekah', ket: 'Respons cepat', items: ['jumat-berkah', 'tanggap-bencana', 'berbagi-pangan'] },
+  { id: 'wakaf', nama: 'Wakaf', ket: 'Manfaat jangka panjang', items: ['education-endowment', 'wakaf-kursi-kuliah', 'wakaf-mahasiswa', 'wakaf-produktif'] },
+].map((k) => ({ ...k, items: k.items.map((s) => programs.find((p) => p.slug === s)).filter(Boolean) }));
 const masukTotal = Object.values(laporan.masuk).reduce((a, b) => a + b, 0);
-const penerimaTotal = laporan.salurProgram.reduce((a, b) => a + b.penerima, 0);
-const unitText = (p) => {
-  const u = p.satuan[0];
-  return u.arti && u.arti.startsWith('per') ? `${rupiah(u.n)} ${u.arti}` : `Mulai ${rupiah(u.n)}`;
-};
 ---
 <Base>
-  <!-- 1. Panel utama: memberi langsung -->
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-main">
-        <h1 class="hero-title serif">Tunaikan zakat, infak, sedekah, dan wakaf untuk pendidikan dan umat.</h1>
-        <p class="hero-lead">Pilih akad dan nominal, lalu bayar lewat QRIS, transfer bank, atau dompet digital. Kuitansi terbit begitu pembayaran diterima.</p>
-
-        <form class="give card" id="give" action="/bayar" method="get">
-          <fieldset>
-            <legend class="label">Akad</legend>
-            <div class="seg give-akad">
-              {['zakat', 'infak', 'sedekah', 'wakaf'].map((a, k) => (
-                <label><input class="sr-only" type="radio" name="akad" value={a} checked={k === 0} /><span>{a[0].toUpperCase() + a.slice(1)}</span></label>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend class="label">Nominal</legend>
-            <div class="give-n">
-              {[50000, 100000, 250000, 500000].map((n, k) => (
-                <label class="chip num"><input class="sr-only" type="radio" name="nominal" value={n} checked={k === 1} />{rupiah(n)}</label>
-              ))}
-            </div>
-          </fieldset>
-          <button class="btn btn-primary btn-block give-go" type="submit">Lanjut bayar <span class="num" id="give-sum">{rupiah(100000)}</span></button>
-          <p class="give-foot small">
-            <a href="/kalkulator"><Icon name="calculator" size={16} />Hitung zakat dulu</a>
-            <a href="/bayar">Nominal lain</a>
-          </p>
-        </form>
-      </div>
-
-      <article class="urgent">
-        <p class="urgent-label"><Icon name="clock" size={16} />Perlu dukungan segera · berakhir {sisaHari(urgent.tenggat)} hari lagi</p>
-        <a href={`/bersama/${urgent.slug}`} class="urgent-link">
-          <Frame foto={urgent.slug} eager ratio="16 / 9" />
-          <h2 class="urgent-title">{urgent.judul}</h2>
+  <div class="wrap front">
+    <div class="front-main">
+      <!-- Berita utama -->
+      <article class="lead">
+        <a href={`/kabar/${utama.slug}`} class="lead-link">
+          <Frame foto={utama.foto} ratio="16 / 9" eager />
+          <p class="kicker">{utama.rubrik}</p>
+          <h1 class="lead-title serif">{utama.judul}</h1>
         </a>
-        <p class="muted small">{urgent.ringkas}</p>
-        <div class="progress" role="progressbar" aria-valuenow={persen(urgent.terkumpul, urgent.target)} aria-valuemin="0" aria-valuemax="100" aria-label="Capaian dana"><i style={`width:${persen(urgent.terkumpul, urgent.target)}%`}></i></div>
-        <p class="small"><strong class="num">{rupiah(urgent.terkumpul)}</strong> <span class="muted num">dari {rupiah(urgent.target)} · {angka(urgent.kontributor)} kontributor</span></p>
-        <QuickGive href={`/bayar?inisiatif=${urgent.slug}`} amounts={insAmounts(urgent)} label={`Nominal cepat untuk ${urgent.judul}`} />
+        <p class="lead-dek">{utama.dek}</p>
+        <div class="lead-give">
+          <div class="lead-progress">
+            <div class="progress" role="progressbar" aria-valuenow={persen(utamaIns.terkumpul, utamaIns.target)} aria-valuemin="0" aria-valuemax="100" aria-label="Capaian dana"><i style={`width:${persen(utamaIns.terkumpul, utamaIns.target)}%`}></i></div>
+            <p class="small num"><strong>{rupiah(utamaIns.terkumpul)}</strong> <span class="muted">dari {rupiah(utamaIns.target)} · ditutup {sisaHari(utamaIns.tenggat)} hari lagi</span></p>
+          </div>
+          <QuickGive href={`/bayar?inisiatif=${utamaIns.slug}`} amounts={insAmounts(utamaIns)} size="md" label={`Nominal cepat untuk ${utamaIns.judul}`} />
+        </div>
       </article>
-    </div>
-  </section>
 
-  <!-- Fakta cara kerja, bukan klaim -->
+      <!-- Sorotan -->
+      <ul class="sorotan">
+        {sorotan.map((k) => (
+          <li>
+            <a href={`/kabar/${k.slug}`} class="sor-link">
+              <Frame foto={k.foto} ratio="3 / 2" class="no-cap" />
+              <p class="kicker">{k.rubrik}</p>
+              <h2 class="sor-title">{k.judul}</h2>
+              <p class="xs muted"><time datetime={k.tanggal}>{tanggal(k.tanggal)}</time></p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <aside class="front-side">
+      <form class="give card" id="give" action="/bayar" method="get">
+        <h2 class="give-title">Tunaikan sekarang</h2>
+        <fieldset>
+          <legend class="sr-only">Akad</legend>
+          <div class="seg give-akad">
+            {['zakat', 'infak', 'sedekah', 'wakaf'].map((a, k) => (
+              <label><input class="sr-only" type="radio" name="akad" value={a} checked={k === 0} /><span>{a[0].toUpperCase() + a.slice(1)}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="sr-only">Nominal</legend>
+          <div class="give-n">
+            {[50000, 100000, 250000, 500000].map((n, k) => (
+              <label class="chip num"><input class="sr-only" type="radio" name="nominal" value={n} checked={k === 1} />{rupiah(n)}</label>
+            ))}
+          </div>
+        </fieldset>
+        <button class="btn btn-primary btn-block" type="submit">Lanjut bayar <span class="num" id="give-sum">{rupiah(100000)}</span></button>
+        <p class="give-foot xs"><a href="/kalkulator">Hitung zakat dulu</a><a href="/bayar">Nominal lain</a></p>
+      </form>
+
+      <section class="terkini" aria-labelledby="terkini-t">
+        <h2 id="terkini-t" class="side-title">Terkini</h2>
+        <ol>
+          {terbaru.slice(0, 6).map((k) => (
+            <li><time class="xs num" datetime={k.tanggal}>{tanggalPendek(k.tanggal)}</time><a href={`/kabar/${k.slug}`}>{k.judul}</a></li>
+          ))}
+        </ol>
+        <a href="/kabar" class="link-more">Semua kabar <Icon name="arrow-right" size={16} /></a>
+      </section>
+    </aside>
+  </div>
+
   <section class="facts" aria-label="Cara dana dikelola">
     <ul class="wrap facts-list">
-      <li><Icon name="wallet" size={20} /><span>Dana dicatat terpisah per akad: zakat, infak, sedekah, wakaf.</span></li>
-      <li><Icon name="receipt" size={20} /><span>Kuitansi digital terbit untuk setiap pembayaran.</span></li>
-      <li><Icon name="chart-bar" size={20} /><span>Laporan penyaluran terbit setiap bulan dan bisa diunduh.</span></li>
+      <li><Icon name="wallet" size={20} /><span>Dana dicatat terpisah per akad.</span></li>
+      <li><Icon name="receipt" size={20} /><span>Kuitansi digital untuk setiap pembayaran.</span></li>
+      <li><Icon name="chart-bar" size={20} /><span>Laporan penyaluran terbit setiap bulan.</span></li>
       <li><Icon name="info" size={20} /><span>Status UPZ: pengajuan kemitraan dengan BAZNAS sedang diproses.</span></li>
     </ul>
   </section>
 
-  <!-- 2. Bersama UNINUS -->
-  <section class="wrap block" id="bersama">
-    <header class="block-head">
-      <div>
-        <h2 class="h2">Bersama UNINUS</h2>
-        <p class="muted">Inisiatif kolaborasi sosial dengan target dan tenggat. Setiap inisiatif diperiksa amil sebelum tayang.</p>
-      </div>
-      <div class="block-links">
-        <a href="/bersama/ajukan" class="link-more">Ajukan inisiatif</a>
-        <a href="/bersama" class="link-more">Semua inisiatif <Icon name="arrow-right" size={16} /></a>
-      </div>
+  <!-- Rubrik Bersama UNINUS -->
+  <section class="wrap rubrik" id="bersama">
+    <header class="rub-head">
+      <h2 class="rub-title">Bersama UNINUS</h2>
+      <p class="muted small">Inisiatif kolaborasi sosial yang sedang berjalan</p>
+      <a href="/bersama" class="link-more">Semua inisiatif <Icon name="arrow-right" size={16} /></a>
     </header>
     <div class="ins-grid">
-      {bersama.map((i) => (
+      {aktif.map((i) => (
         <article class="ins">
           <a href={`/bersama/${i.slug}`} class="ins-link">
             <Frame foto={i.slug} ratio="16 / 9" />
             <p class="ins-meta xs"><span>{jenisLabel[i.jenis]}</span><span class="num">{sisaHari(i.tenggat)} hari lagi</span></p>
             <h3 class="ins-title">{i.judul}</h3>
           </a>
+          {i.kabar[0] && <p class="xs muted ins-news"><strong>Kabar {tanggalPendek(i.kabar[0].t)}:</strong> {i.kabar[0].isi}</p>}
           <div class="ins-foot">
             <div class="progress" role="progressbar" aria-valuenow={persen(i.terkumpul, i.target)} aria-valuemin="0" aria-valuemax="100" aria-label="Capaian dana"><i style={`width:${persen(i.terkumpul, i.target)}%`}></i></div>
             <p class="xs muted num"><strong class="ink">{singkat(i.terkumpul)}</strong> dari {singkat(i.target)} · {angka(i.kontributor)} kontributor</p>
@@ -131,145 +141,95 @@ const unitText = (p) => {
     </div>
   </section>
 
-  <!-- 3. Zakat: hitung dulu, lalu salurkan -->
-  <section class="band" id="zakat">
-    <div class="wrap block split">
-      <div class="zakat-intro">
-        <h2 class="h2">Zakat</h2>
-        <p class="muted">Wajib bagi penghasilan yang mencapai nisab. Disalurkan hanya kepada delapan golongan penerima (asnaf).</p>
-        <dl class="nisab">
-          <div><dt class="small muted">Nisab zakat penghasilan 2026</dt><dd class="num">{rupiah(zakat.nisabPenghasilanBulanan)} <span class="small muted">per bulan</span></dd></div>
-          <div><dt class="small muted">Besar zakat</dt><dd>2,5% <span class="small muted">dari penghasilan bruto</span></dd></div>
-        </dl>
-        <p class="xs muted">Sumber: {zakat.sumberNisab}.</p>
-        <div class="zakat-act">
-          <a href="/kalkulator" class="btn btn-primary"><Icon name="calculator" size={18} />Hitung zakat saya</a>
-          <a href="/bayar?akad=zakat&program=zakat-umum" class="btn btn-outline">Bayar zakat</a>
-        </div>
-        <p class="small"><a href="/zakat/payroll">Dosen atau tendik? Potong zakat langsung dari gaji (Zakat Payroll)</a></p>
-      </div>
-      <div>
-        <p class="list-title">Program penyaluran zakat</p>
-        <ul class="rows">
-          {zakatList.map((p) => (
-            <li class="row has-thumb">
-              <Frame foto={p.slug} ratio="1 / 1" class="row-thumb" />
-              <div class="row-text">
-                <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
-                <p class="small muted">{p.ringkas}</p>
-                {metaOf(p) && <p class="xs muted num">{metaOf(p)}</p>}
-              </div>
-              <QuickGive href={`/bayar?program=${p.slug}`} amounts={amounts(p)} label={`Nominal cepat untuk ${p.nama}`} />
-            </li>
-          ))}
-        </ul>
-        <a href="/zakat" class="link-more">Semua program zakat <Icon name="arrow-right" size={16} /></a>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. Infak dan sedekah: sukarela, bisa rutin -->
-  <section class="wrap block" id="infak">
-    <header class="block-head">
-      <div>
-        <h2 class="h2">Infak dan Sedekah</h2>
-        <p class="muted">Sukarela, nominal bebas. Program bertanda <span class="tag tag-green">Bisa rutin</span> dapat dijadwalkan mingguan atau bulanan.</p>
-      </div>
-    </header>
-    <div class="two">
-      {[{ id: 'infak', nama: 'Infak', items: infak }, { id: 'sedekah', nama: 'Sedekah', items: sedekah }].map((g) => (
-        <div id={g.id === 'sedekah' ? 'sedekah' : undefined}>
-          <p class="list-title">{g.nama}</p>
-          <ul class="rows">
-            {g.items.map((p) => (
-              <li class="row has-thumb">
-                <Frame foto={p.slug} ratio="1 / 1" class="row-thumb" />
-                <div class="row-text">
-                  <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
-                  <p class="small muted">{p.ringkas}</p>
-                  <p class="xs muted row-meta">{p.rutin && <span class="tag tag-green">Bisa rutin</span>}{metaOf(p) && <span class="num">{metaOf(p)}</span>}</p>
-                </div>
-                <QuickGive href={`/bayar?program=${p.slug}`} amounts={amounts(p)} label={`Nominal cepat untuk ${p.nama}`} />
-              </li>
-            ))}
-          </ul>
-          <a href={`/${g.id}`} class="link-more">Semua program {g.nama.toLowerCase()} <Icon name="arrow-right" size={16} /></a>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <!-- 5. Wakaf: jangka panjang -->
-  <section class="band" id="wakaf">
-    <div class="wrap block">
-      <header class="block-head">
-        <div>
-          <h2 class="h2">Wakaf</h2>
-          <p class="muted">Pokok wakaf tidak berkurang. Hasil pengelolaannya membiayai pendidikan, tahun demi tahun.</p>
-        </div>
-        <a href="/wakaf" class="link-more">Semua program wakaf <Icon name="arrow-right" size={16} /></a>
+  <!-- Kabar penyaluran + laporan -->
+  <div class="wrap split-news">
+    <section class="rubrik" aria-labelledby="peny-t">
+      <header class="rub-head">
+        <h2 id="peny-t" class="rub-title">Kabar penyaluran</h2>
+        <a href="/kabar" class="link-more">Semua kabar <Icon name="arrow-right" size={16} /></a>
       </header>
-      <div class="split wide-left">
-        <article class="endow card">
-          <a href={`/program/${endow.slug}`} class="endow-link">
-            <Frame foto={endow.slug} ratio="16 / 9" />
-            <h3 class="endow-title serif">{endow.nama}</h3>
-          </a>
-          <p class="muted">{endow.ringkas}</p>
-          <div class="progress" role="progressbar" aria-valuenow={persen(endow.terkumpul, endow.target)} aria-valuemin="0" aria-valuemax="100" aria-label="Capaian dana abadi"><i style={`width:${persen(endow.terkumpul, endow.target)}%`}></i></div>
-          <p class="small num"><strong>{rupiah(endow.terkumpul)}</strong> <span class="muted">terkumpul menuju dana abadi {singkat(endow.target)}</span></p>
-          <QuickGive href={`/bayar?program=${endow.slug}`} amounts={amounts(endow, 3)} label={`Nominal cepat untuk ${endow.nama}`} />
-        </article>
-        <ul class="rows">
-          {wakafLain.map((p) => (
-            <li class="row has-thumb">
-              <Frame foto={p.slug} ratio="1 / 1" class="row-thumb" />
-              <div class="row-text">
-                <a href={`/program/${p.slug}`} class="row-name">{p.nama}</a>
-                <p class="xs muted num">{unitText(p)}{p.rutin ? ' · bisa rutin' : ''}</p>
-              </div>
-              <a href={`/bayar?program=${p.slug}&nominal=${p.satuan[0].n}`} class="btn btn-outline btn-sm row-btn">Wakaf</a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- 6. Bukti penyaluran -->
-  <section class="wrap block" id="laporan">
-    <header class="block-head">
-      <div>
-        <h2 class="h2">Laporan {laporan.periode}</h2>
-        <p class="muted">Ringkasan dana masuk dan tersalur bulan lalu. Angka di prototipe ini adalah data contoh.</p>
-      </div>
-      <a href="/laporan" class="link-more">Laporan lengkap <Icon name="arrow-right" size={16} /></a>
-    </header>
-    <dl class="report">
-      <div><dt>Dana masuk</dt><dd class="num">{rupiah(masukTotal)}</dd><p class="xs muted num">Zakat {singkat(laporan.masuk.zakat)} · Infak {singkat(laporan.masuk.infak)} · Sedekah {singkat(laporan.masuk.sedekah)} · Wakaf {singkat(laporan.masuk.wakaf)}</p></div>
-      <div><dt>Dana tersalur</dt><dd class="num">{rupiah(laporan.tersalur)}</dd><p class="xs muted num">kepada {angka(laporan.penerima)} penerima pada bulan ini</p></div>
-      <div><dt>Beasiswa berjalan</dt><dd class="num">{angka(laporan.beasiswa)} mahasiswa</dd><p class="xs muted">dari program Smart Scholarship dan Qur'an Scholarship</p></div>
-      <div><dt>Pokok wakaf terkelola</dt><dd class="num">{rupiah(laporan.wakafTerkumpul)}</dd><p class="xs muted">tidak dibelanjakan, hanya hasilnya yang disalurkan</p></div>
-    </dl>
-    <div class="hibah">
-      <div class="hibah-head">
-        <div>
-          <h3 class="h3">Dana Hibah Dosen</h3>
-          <p class="small muted">Mendukung kenaikan jabatan fungsional, riset, dan peningkatan kapasitas dosen. Sumber dana: {laporan.hibahDosen.sumber}.</p>
-        </div>
-        <p class="hibah-total"><span class="num">{rupiah(laporan.hibahDosen.tersalur)}</span><span class="xs muted">tersalur kepada {laporan.hibahDosen.dosen} dosen bulan ini</span></p>
-      </div>
-      <ul class="hibah-list">
-        {laporan.hibahDosen.alokasi.map((a) => (
+      <ul class="news-list">
+        {penyaluran.map((k) => (
           <li>
-            <p class="hibah-name">{a.nama}</p>
-            <p class="xs muted">{a.ket}</p>
-            <div class="progress" aria-hidden="true"><i style={`width:${(a.n / laporan.hibahDosen.tersalur) * 100}%`}></i></div>
-            <p class="small num"><strong>{rupiah(a.n)}</strong> <span class="muted">· {a.dosen} dosen</span></p>
+            <a href={`/kabar/${k.slug}`} class="news-item">
+              <Frame foto={k.foto} ratio="3 / 2" class="no-cap" />
+              <div>
+                <p class="kicker">{k.rubrik}</p>
+                <h3 class="news-title">{k.judul}</h3>
+                <p class="small muted news-dek">{k.dek}</p>
+                <p class="xs muted"><time datetime={k.tanggal}>{tanggal(k.tanggal)}</time></p>
+              </div>
+            </a>
           </li>
         ))}
       </ul>
-      <p class="xs muted hibah-foot">Sepanjang 2026: {singkat(laporan.hibahDosen.tahunIni.tersalur)} untuk {laporan.hibahDosen.tahunIni.dosen} dosen, {laporan.hibahDosen.tahunIni.naikJabatan} di antaranya naik jabatan fungsional dan {laporan.hibahDosen.tahunIni.riset} riset didanai. <a href="/program/dana-hibah-dosen">Dukung Dana Hibah Dosen</a></p>
+    </section>
+
+    <aside class="rubrik side-stack">
+      <section class="card card-pad widget">
+        <h2 class="side-title">Laporan {laporan.periode}</h2>
+        <dl class="w-stats">
+          <div><dt>Dana masuk</dt><dd class="num">{rupiah(masukTotal)}</dd></div>
+          <div><dt>Dana tersalur</dt><dd class="num">{rupiah(laporan.tersalur)}</dd><p class="xs muted">kepada {angka(laporan.penerima)} penerima</p></div>
+          <div><dt>Dana Hibah Dosen</dt><dd class="num">{rupiah(laporan.hibahDosen.tersalur)}</dd><p class="xs muted">{laporan.hibahDosen.dosen} dosen: jabatan fungsional, riset, peningkatan kapasitas</p></div>
+          <div><dt>Pokok wakaf terkelola</dt><dd class="num">{rupiah(laporan.wakafTerkumpul)}</dd></div>
+        </dl>
+        <p class="xs muted">Data contoh.</p>
+        <a href="/laporan" class="link-more">Laporan lengkap <Icon name="arrow-right" size={16} /></a>
+      </section>
+      <section class="card card-pad widget zk">
+        <h2 class="side-title">Zakat penghasilan</h2>
+        <p class="small">Nisab 2026: <strong class="num">{rupiah(zakat.nisabPenghasilanBulanan)}</strong> per bulan. Besar zakat 2,5% dari penghasilan bruto.</p>
+        <p class="xs muted">{zakat.sumberNisab}</p>
+        <a href="/kalkulator" class="btn btn-primary btn-sm"><Icon name="calculator" size={16} />Hitung zakat saya</a>
+        <a href="/zakat/payroll" class="xs zk-pay">Dosen dan tendik: Zakat Payroll</a>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Kanal program -->
+  <section class="band" aria-labelledby="kanal-t">
+    <div class="wrap rubrik">
+      <header class="rub-head">
+        <h2 id="kanal-t" class="rub-title">Salurkan lewat program</h2>
+        <a href="/program" class="link-more">Semua program <Icon name="arrow-right" size={16} /></a>
+      </header>
+      <div class="kanal-grid">
+        {kanal.map((c) => (
+          <section class="kanal" id={c.id} aria-labelledby={`k-${c.id}`}>
+            <h3 id={`k-${c.id}`} class="kanal-title"><a href={`/${c.id}`}>{c.nama}</a></h3>
+            <p class="xs muted">{c.ket}</p>
+            <ul>
+              {c.items.map((p) => (
+                <li>
+                  <Frame foto={p.slug} ratio="1 / 1" class="kanal-thumb no-cap" />
+                  <div>
+                    <a href={`/program/${p.slug}`} class="kanal-name">{p.nama}</a>
+                    <a href={`/bayar?program=${p.slug}&nominal=${firstAmount(p)}`} class="kanal-pay xs num">Beri {singkat(firstAmount(p)).replace(' ', '')}</a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Cerita dampak -->
+  <section class="wrap rubrik" aria-labelledby="cerita-t">
+    <header class="rub-head">
+      <h2 id="cerita-t" class="rub-title">Cerita dampak</h2>
+      <p class="muted small">Nama disamarkan, foto ilustrasi</p>
+      <a href="/cerita" class="link-more">Semua cerita <Icon name="arrow-right" size={16} /></a>
+    </header>
+    <div class="cerita-grid">
+      {cerita.map((c) => (
+        <a href={`/cerita#${c.slug}`} class="cerita">
+          <Frame foto={`cerita-${c.slug}`} ratio="3 / 2" class="no-cap" />
+          <h3 class="cerita-title serif">{c.judul}</h3>
+        </a>
+      ))}
     </div>
     <p class="small muted mitra">Mewakili lembaga atau perusahaan? <a href="/kemitraan">Pelajari Skema Pendanaan Bersama untuk Kemitraan Strategis</a>.</p>
   </section>
@@ -277,109 +237,113 @@ const unitText = (p) => {
 
 <style>
   .ink { color: var(--ink); }
-  .block { padding-top: var(--s-7); padding-bottom: var(--s-7); }
-  .band { background: var(--sunken); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .block-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-5); }
-  .block-head > div:first-child { max-width: 62ch; }
-  .block-head .h2 { margin-bottom: var(--s-1); }
-  .block-links { display: flex; gap: var(--s-5); }
-  .list-title { font-weight: 700; font-size: var(--fs-sm); color: var(--ink-2); padding-bottom: var(--s-2); border-bottom: 2px solid var(--ink); }
+  .kicker { font-size: var(--fs-xs); font-weight: 700; color: var(--green-text); margin-top: var(--s-2); }
+  :global(.no-cap figcaption) { display: none; }
 
-  /* Panel utama */
-  .hero { border-bottom: 1px solid var(--line); }
-  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-6); padding-bottom: var(--s-6); }
-  @media (min-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-7); padding-top: var(--s-7); padding-bottom: var(--s-7); } }
-  .hero-title { font-size: var(--fs-h1); font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; max-width: 22ch; }
-  .hero-lead { color: var(--ink-2); font-size: var(--fs-lg); margin: var(--s-3) 0 var(--s-5); max-width: 54ch; }
-  .give { padding: var(--s-5); display: grid; gap: var(--s-4); max-width: 560px; }
-  .give fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
+
+  /* Halaman depan */
+  .front { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-5); padding-bottom: var(--s-6); }
+  @media (min-width: 1000px) { .front { grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s-6); } }
+  .front-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  @media (min-width: 760px) { .front-main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s-5); } .sorotan { border-left: 1px solid var(--line); padding-left: var(--s-5); } }
+  .lead { display: grid; gap: var(--s-2); align-content: start; }
+  .lead-link, .sor-link, .ins-link, .news-item, .cerita { text-decoration: none; display: grid; gap: var(--s-1); }
+  .lead-title { font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; }
+  .lead-dek { color: var(--ink-2); font-size: var(--fs-lg); }
+  .lead-give { display: grid; gap: var(--s-3); margin-top: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--line); }
+  .lead-progress { display: grid; gap: 6px; }
+  .lead-link:hover .lead-title, .sor-link:hover .sor-title, .ins-link:hover .ins-title, .news-item:hover .news-title, .cerita:hover .cerita-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+  .sorotan { list-style: none; display: grid; gap: var(--s-4); align-content: start; }
+  .sorotan li + li { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+  .sor-title { font-size: 1rem; font-weight: 700; line-height: 1.35; }
+  @media (min-width: 760px) { .sorotan li:not(:first-child) :global(.frame) { display: none; } }
+  @media (max-width: 759px) { .sor-link { grid-template-columns: 112px minmax(0, 1fr); column-gap: var(--s-3); } .sor-link :global(.frame) { grid-row: span 3; } .sor-link .kicker { margin-top: 0; } }
+
+  .front-side { display: grid; gap: var(--s-5); align-content: start; }
+  .give { padding: var(--s-4); display: grid; gap: var(--s-3); }
+  .give-title { font-size: 1.0625rem; font-weight: 700; }
+  .give fieldset { border: 0; padding: 0; margin: 0; }
   .give-akad label { flex: 1; }
-  .give-akad span { display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: var(--r-xs); font-weight: 650; font-size: var(--fs-sm); color: var(--ink-2); cursor: pointer; }
+  .give-akad span { display: flex; align-items: center; justify-content: center; min-height: 38px; border-radius: var(--r-xs); font-weight: 650; font-size: var(--fs-sm); color: var(--ink-2); cursor: pointer; }
   .give-akad input:checked + span { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line-2); }
   .give-akad input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
-  .give-n { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
-  @media (min-width: 520px) { .give-n { grid-template-columns: repeat(4, 1fr); } }
-  .give-n .chip { display: flex; align-items: center; justify-content: center; padding: 8px; }
+  .give-n { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+  .give-n .chip { display: flex; align-items: center; justify-content: center; padding: 8px; min-height: 44px; }
   .give-n .chip:has(input:checked) { border-color: var(--green); background: var(--green-tint); color: var(--green-text); box-shadow: inset 0 0 0 1px var(--green); }
   .give-n .chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .give-go { min-height: 50px; font-size: 1rem; white-space: normal; text-align: center; }
-  .give-foot { display: flex; justify-content: space-between; gap: var(--s-4); }
-  .give-foot a { display: inline-flex; align-items: center; gap: 6px; color: var(--green-text); font-weight: 600; }
+  .give-foot { display: flex; justify-content: space-between; }
+  .give-foot a { color: var(--green-text); font-weight: 600; }
 
-  .urgent { display: flex; flex-direction: column; gap: var(--s-3); }
-  .urgent-label { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: var(--fs-xs); font-weight: 700; color: var(--gold-text); background: var(--gold-tint); padding: 4px 10px; border-radius: var(--r-xs); }
-  .urgent-link, .ins-link, .endow-link { text-decoration: none; display: grid; gap: var(--s-3); }
-  .urgent-title { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
-  .urgent-link:hover .urgent-title, .ins-link:hover .ins-title, .endow-link:hover .endow-title, .row-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .side-title { font-size: var(--fs-sm); font-weight: 800; padding-bottom: var(--s-2); border-bottom: 2px solid var(--ink); margin-bottom: var(--s-2); }
+  .terkini ol { list-style: none; margin-bottom: var(--s-3); }
+  .terkini li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--s-2); padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .terkini time { color: var(--gold-text); font-weight: 700; padding-top: 2px; }
+  .terkini a { font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; text-decoration: none; }
+  .terkini a:hover { text-decoration: underline; }
+  @media (max-width: 999px) { .front-side { grid-template-columns: minmax(0, 1fr); } }
+  @media (min-width: 640px) and (max-width: 999px) { .front-side { grid-template-columns: 1fr 1fr; } }
 
-  .facts { background: var(--sunken); border-bottom: 1px solid var(--line); }
-  .facts-list { list-style: none; display: grid; gap: var(--s-3) var(--s-5); padding-top: var(--s-4); padding-bottom: var(--s-4); }
+  .facts { background: var(--sunken); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .facts-list { list-style: none; display: grid; gap: var(--s-3) var(--s-5); padding-top: var(--s-3); padding-bottom: var(--s-3); }
   @media (min-width: 720px) { .facts-list { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 1100px) { .facts-list { grid-template-columns: repeat(4, 1fr); } }
+  @media (min-width: 1100px) { .facts-list { grid-template-columns: repeat(4, auto); justify-content: space-between; } }
   .facts-list li { display: flex; gap: var(--s-2); align-items: flex-start; font-size: var(--fs-sm); color: var(--ink-2); }
   .facts-list :global(svg) { flex: none; color: var(--green-text); margin-top: 1px; }
 
-  /* Bersama UNINUS */
-  .ins-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
-  @media (max-width: 719px) { .ins :global(.frame), .urgent :global(.frame) { aspect-ratio: 2 / 1 !important; } }
+  /* Rubrik */
+  .rubrik { padding-top: var(--s-6); padding-bottom: var(--s-6); }
+  .rub-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); padding-top: var(--s-2); border-top: 3px solid var(--green); margin-bottom: var(--s-4); }
+  .rub-title { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; }
+  .rub-head .link-more { margin-left: auto; }
+  .band { background: var(--sunken); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+  .ins-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
   @media (min-width: 720px) { .ins-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  .ins { display: flex; flex-direction: column; gap: var(--s-3); }
-  .ins-meta { display: flex; justify-content: space-between; gap: var(--s-2); color: var(--ink-2); font-weight: 600; }
+  @media (max-width: 719px) { .ins :global(.frame), .cerita :global(.frame) { aspect-ratio: 2 / 1 !important; } }
+  .ins { display: flex; flex-direction: column; gap: var(--s-2); }
+  .ins-meta { display: flex; justify-content: space-between; gap: var(--s-2); color: var(--ink-2); font-weight: 600; margin-top: var(--s-2); }
   .ins-meta span:last-child { color: var(--gold-text); }
   .ins-title { font-size: 1.0625rem; font-weight: 700; line-height: 1.35; }
+  .ins-news { padding-left: var(--s-2); border-left: 2px solid var(--gold); }
   .ins-foot { margin-top: auto; display: grid; gap: var(--s-2); }
 
-  /* Zakat */
-  .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
-  @media (min-width: 960px) { .split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-7); } .split.wide-left { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
-  .zakat-intro { display: flex; flex-direction: column; gap: var(--s-3); align-items: flex-start; }
-  .nisab { display: grid; gap: var(--s-3); width: 100%; margin: var(--s-2) 0 0; padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
-  .nisab dd { margin: 2px 0 0; font-size: 1.25rem; font-weight: 700; }
-  .zakat-act { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
-  .zakat-intro > p.small a { color: var(--green-text); font-weight: 600; }
+  .split-news { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--s-6); border-top: 1px solid var(--line); }
+  @media (min-width: 1000px) { .split-news { grid-template-columns: minmax(0, 1fr) 320px; } }
+  .news-list { list-style: none; }
+  .news-item { grid-template-columns: 120px minmax(0, 1fr); gap: var(--s-4); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+  @media (min-width: 640px) { .news-item { grid-template-columns: 200px minmax(0, 1fr); gap: var(--s-5); } }
+  .news-item > div { display: grid; gap: 4px; align-content: start; }
+  .news-item .kicker { margin-top: 0; }
+  .news-title { font-size: 1.0625rem; font-weight: 700; line-height: 1.35; }
+  @media (max-width: 639px) { .news-dek { display: none; } }
+  .side-stack { display: grid; gap: var(--s-5); align-content: start; }
+  .widget { display: grid; gap: var(--s-3); }
+  .w-stats { margin: 0; display: grid; gap: var(--s-3); }
+  .w-stats dt { font-size: var(--fs-xs); color: var(--ink-2); font-weight: 600; }
+  .w-stats dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
+  .zk { align-items: start; justify-items: start; }
+  .zk-pay { color: var(--green-text); font-weight: 600; }
 
-  /* Baris program */
-  .rows { list-style: none; margin-bottom: var(--s-4); }
-  .row { display: grid; gap: var(--s-3); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
-  @media (min-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-5); } .row :global(.qg) { width: 210px; } }
-  .row-text { display: grid; gap: 2px; min-width: 0; }
-  .row.has-thumb { grid-template-columns: 64px minmax(0, 1fr); column-gap: var(--s-4); }
-  .row.has-thumb > :global(.qg), .row.has-thumb > .row-btn { grid-column: 2; }
-  @media (min-width: 560px) { .row.has-thumb { grid-template-columns: 72px minmax(0, 1fr) auto; } .row.has-thumb > :global(.qg), .row.has-thumb > .row-btn { grid-column: 3; } }
-  .row :global(.row-thumb) { border-radius: var(--r-sm); align-self: start; }
-  .row :global(.row-thumb figcaption) { display: none; }
-  .row-name { font-weight: 700; text-decoration: none; }
-  .row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: 2px; }
-  .row-btn { justify-self: start; min-width: 88px; }
-  .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
-  @media (min-width: 960px) { .two { grid-template-columns: 1fr 1fr; gap: var(--s-7); } }
+  .kanal-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  @media (min-width: 640px) { .kanal-grid { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .kanal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .kanal-title { font-size: 1.125rem; font-weight: 700; }
+  .kanal-title a { text-decoration: none; } .kanal-title a:hover { text-decoration: underline; }
+  .kanal ul { list-style: none; margin-top: var(--s-2); }
+  .kanal li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: var(--s-3); padding: 10px 0; border-top: 1px solid var(--line); align-items: center; }
+  .kanal :global(.kanal-thumb) { border-radius: var(--r-sm); }
+  .kanal li > div { display: grid; gap: 2px; min-width: 0; }
+  .kanal-name { font-weight: 650; font-size: var(--fs-sm); line-height: 1.35; text-decoration: none; }
+  .kanal-name:hover { text-decoration: underline; }
+  .kanal-pay { color: var(--green-text); font-weight: 700; text-decoration: none; justify-self: start; }
+  .kanal-pay:hover { text-decoration: underline; }
 
-  /* Wakaf */
-  .endow { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-3); }
-  .endow-title { font-size: 1.5rem; font-weight: 600; }
-
-  /* Laporan */
-  .report { display: grid; gap: 0; margin: 0; border-top: 2px solid var(--ink); }
-  @media (min-width: 720px) { .report { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 1100px) { .report { grid-template-columns: repeat(4, 1fr); } }
-  .report > div { padding: var(--s-4) var(--s-4) var(--s-4) 0; border-bottom: 1px solid var(--line); display: grid; gap: 4px; align-content: start; }
-  @media (min-width: 1100px) { .report > div + div { padding-left: var(--s-4); border-left: 1px solid var(--line); } }
-  .report dt { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 600; }
-  .report dd { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
-  .mitra { margin-top: var(--s-5); }
-  .hibah { margin-top: var(--s-5); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
-  .hibah-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-4); }
-  .hibah-head > div { max-width: 60ch; display: grid; gap: 4px; }
-  .hibah-total { display: grid; text-align: right; }
-  .hibah-total .num { font-size: 1.5rem; font-weight: 700; }
-  @media (max-width: 559px) { .hibah-total { text-align: left; } }
-  .hibah-list { list-style: none; display: grid; gap: var(--s-4); }
-  @media (min-width: 720px) { .hibah-list { grid-template-columns: repeat(3, 1fr); gap: var(--s-5); } }
-  .hibah-list li { display: grid; gap: 6px; align-content: start; }
-  .hibah-name { font-weight: 700; }
-  @media (min-width: 720px) { .hibah-list li > .xs { min-height: 3em; } }
-  .hibah-foot { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--line); }
-  .hibah-foot a { color: var(--green-text); font-weight: 600; }
+  .cerita-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  @media (min-width: 720px) { .cerita-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .cerita { gap: var(--s-3); }
+  .cerita-title { font-size: 1.1875rem; font-weight: 600; line-height: 1.3; }
+  .mitra { margin-top: var(--s-6); }
   .mitra a { color: var(--green-text); font-weight: 600; }
 </style>
 

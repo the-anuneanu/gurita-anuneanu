@@ -1,0 +1,86 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import Frame from '../../components/Frame.astro';
+import QuickGive from '../../components/QuickGive.astro';
+import kabar from '../../data/kabar.json';
+import programs from '../../data/programs.json';
+import inisiatif from '../../data/inisiatif.json';
+import { rupiah, persen, angka, tanggal, sisaHari } from '../../lib/format.js';
+
+export function getStaticPaths() {
+  return kabar.map((k) => ({ params: { slug: k.slug }, props: { k } }));
+}
+const { k } = Astro.props;
+const ins = k.inisiatif ? inisiatif.find((i) => i.slug === k.inisiatif) : null;
+const prog = !ins && k.program ? programs.find((p) => p.slug === k.program) : null;
+const lain = kabar.filter((x) => x.slug !== k.slug).sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 4);
+const amounts = (p) => p.satuan.map((u) => u.n).filter((n) => n >= 2000 && n <= 5000000).slice(0, 3);
+---
+<Base title={k.judul} description={k.dek}>
+  <article class="wrap art">
+    <nav class="crumbs small" aria-label="Jejak halaman"><a href="/">Beranda</a><span aria-hidden="true">/</span><a href="/kabar">Kabar</a><span aria-hidden="true">/</span><span aria-current="page">{k.rubrik}</span></nav>
+    <header class="art-head">
+      <p class="kicker">{k.rubrik}</p>
+      <h1 class="art-title serif">{k.judul}</h1>
+      <p class="art-dek">{k.dek}</p>
+      <p class="art-by small muted">Tim Media UPZ UNINUS · <time datetime={k.tanggal}>{tanggal(k.tanggal)}</time> · <span class="tag">Kabar contoh</span></p>
+    </header>
+    <div class="art-grid">
+      <div class="art-body">
+        <Frame foto={k.foto} ratio="16 / 9" eager />
+        {k.isi.map((p) => <p>{p}</p>)}
+        {k.tautan && <p><a href={k.tautan} class="link-more">Selengkapnya <Icon name="arrow-right" size={16} /></a></p>}
+      </div>
+      <aside class="art-side">
+        {ins && (
+          <div class="card card-pad give-box">
+            <p class="kicker">Ikut mendukung</p>
+            <a href={`/bersama/${ins.slug}`} class="give-title">{ins.judul}</a>
+            <div class="progress" role="progressbar" aria-valuenow={persen(ins.terkumpul, ins.target)} aria-valuemin="0" aria-valuemax="100" aria-label="Capaian dana"><i style={`width:${persen(ins.terkumpul, ins.target)}%`}></i></div>
+            <p class="small num"><strong>{rupiah(ins.terkumpul)}</strong> <span class="muted">dari {rupiah(ins.target)} · {angka(ins.kontributor)} kontributor · {sisaHari(ins.tenggat)} hari lagi</span></p>
+            <QuickGive href={`/bayar?inisiatif=${ins.slug}`} amounts={ins.unit && ins.unit.harga <= 500000 ? [ins.unit.harga, ins.unit.harga * 2, ins.unit.harga * 5] : [50000, 100000, 250000]} size="md" label={`Nominal cepat untuk ${ins.judul}`} />
+          </div>
+        )}
+        {prog && (
+          <div class="card card-pad give-box">
+            <p class="kicker">Salurkan lewat program ini</p>
+            <a href={`/program/${prog.slug}`} class="give-title">{prog.nama}</a>
+            <p class="small muted">{prog.ringkas}</p>
+            <QuickGive href={`/bayar?program=${prog.slug}`} amounts={amounts(prog)} size="md" label={`Nominal cepat untuk ${prog.nama}`} />
+          </div>
+        )}
+        <div class="more">
+          <p class="more-title">Kabar lainnya</p>
+          <ul>
+            {lain.map((x) => <li><a href={`/kabar/${x.slug}`}>{x.judul}</a><span class="xs muted">{x.rubrik} · {tanggal(x.tanggal)}</span></li>)}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </article>
+</Base>
+<style>
+  .art { padding-top: var(--s-5); padding-bottom: var(--s-7); }
+  .crumbs { display: flex; flex-wrap: wrap; gap: 8px; color: var(--ink-2); }
+  .crumbs a { text-decoration: none; } .crumbs a:hover { text-decoration: underline; }
+  .crumbs [aria-current] { color: var(--ink); font-weight: 600; }
+  .art-head { max-width: 760px; margin: var(--s-5) 0 var(--s-5); }
+  .kicker { font-size: var(--fs-sm); font-weight: 700; color: var(--green-text); }
+  .art-title { font-size: var(--fs-h1); font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; margin: 6px 0 12px; }
+  .art-dek { font-size: var(--fs-lg); color: var(--ink-2); }
+  .art-by { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .art-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  @media (min-width: 960px) { .art-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-7); } }
+  .art-body { display: grid; gap: var(--s-4); max-width: 70ch; font-size: 1.0625rem; line-height: 1.75; }
+  .art-body :global(.frame) { margin-bottom: var(--s-2); }
+  .art-side { display: grid; gap: var(--s-5); align-content: start; }
+  @media (min-width: 960px) { .give-box { position: sticky; top: 88px; } }
+  .give-box { display: grid; gap: var(--s-3); }
+  .give-title { font-weight: 700; font-size: 1.0625rem; line-height: 1.35; text-decoration: none; }
+  .give-title:hover { text-decoration: underline; }
+  .more-title { font-weight: 700; font-size: var(--fs-sm); padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+  .more ul { list-style: none; }
+  .more li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .more a { font-weight: 650; text-decoration: none; line-height: 1.35; } .more a:hover { text-decoration: underline; }
+</style>

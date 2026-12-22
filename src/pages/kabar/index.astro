@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Frame from '../../components/Frame.astro';
+import kabar from '../../data/kabar.json';
+import { tanggal } from '../../lib/format.js';
+const list = [...kabar].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+const rubrik = [...new Set(list.map((k) => k.rubrik))];
+---
+<Base title="Kabar">
+  <PageHead title="Kabar" lead="Berita penyaluran, perkembangan inisiatif Bersama UNINUS, dan laporan bulanan. Di prototipe ini, semua kabar adalah contoh." crumbs={[{ href: '/', label: 'Beranda' }]} />
+  <section class="wrap kb">
+    <div class="seg kb-filter" role="tablist" aria-label="Rubrik">
+      <button role="tab" aria-selected="true" data-r="">Semua</button>
+      {rubrik.map((r) => <button role="tab" aria-selected="false" data-r={r}>{r}</button>)}
+    </div>
+    <ul class="kb-list">
+      {list.map((k) => (
+        <li data-rubrik={k.rubrik}>
+          <a href={`/kabar/${k.slug}`} class="kb-item">
+            <Frame foto={k.foto} ratio="3 / 2" />
+            <div>
+              <p class="kicker">{k.rubrik}</p>
+              <h2 class="kb-title">{k.judul}</h2>
+              <p class="small muted">{k.dek}</p>
+              <p class="xs muted"><time datetime={k.tanggal}>{tanggal(k.tanggal)}</time></p>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+<style>
+  .kb { padding-top: var(--s-5); padding-bottom: var(--s-7); }
+  .kb-filter { margin-bottom: var(--s-4); overflow-x: auto; flex-wrap: nowrap; }
+  .kb-filter button { flex: none; }
+  .kb-list { list-style: none; max-width: 860px; }
+  .kb-item { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--s-4); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+  @media (min-width: 640px) { .kb-item { grid-template-columns: 220px minmax(0, 1fr); gap: var(--s-5); } }
+  .kb-item > div { display: grid; gap: 6px; align-content: start; }
+  .kb-item :global(figcaption) { display: none; }
+  .kicker { font-size: var(--fs-sm); font-weight: 700; color: var(--green-text); }
+  .kb-title { font-size: 1.125rem; font-weight: 700; line-height: 1.35; }
+  .kb-item:hover .kb-title { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 639px) { .kb-item .small { display: none; } }
+</style>
+<script>
+  const items = document.querySelectorAll('.kb-list li');
+  document.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-r]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    items.forEach((li) => { li.hidden = !!b.dataset.r && li.dataset.rubrik !== b.dataset.r; });
+  }));
+</script>
